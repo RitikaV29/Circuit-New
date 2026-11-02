@@ -1,0 +1,236 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+@import "tailwindcss";
+@plugin "daisyui";
+
+/* ========================================
+   LIGHT THEME
+======================================== */
+
+@plugin "daisyui/theme" {
+  name: "lighttheme";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  /* Base */
+  --color-base-100: oklch(96% 0.004 260);
+  --color-base-200: oklch(92% 0.006 260);
+  --color-base-300: oklch(88% 0.008 260);
+  --color-base-content: oklch(22% 0.02 255);
+
+  /* Primary */
+  --color-primary: oklch(42% 0.16 295);
+  --color-primary-content: oklch(98% 0.01 295);
+
+  /* Secondary */
+  --color-secondary: oklch(55% 0.05 255);
+  --color-secondary-content: oklch(98% 0.01 255);
+
+  /* Accent */
+  --color-accent: oklch(60% 0.14 240);
+  --color-accent-content: oklch(98% 0.01 240);
+
+  /* States */
+  --color-success: oklch(65% 0.18 145);
+  --color-warning: oklch(75% 0.16 85);
+  --color-error: oklch(62% 0.20 25);
+  --color-info: oklch(65% 0.15 240);
+
+  /* Neutral */
+  --color-neutral: oklch(30% 0.02 260);
+  --color-neutral-content: oklch(96% 0.01 260);
+
+  /* Sidebar */
+  --sidebar-bg: oklch(24% 0.02 260);
+  --sidebar-hover: oklch(30% 0.03 260);
+  --sidebar-active: oklch(38% 0.06 295);
+  --sidebar-text: oklch(92% 0.01 250);
+
+  /* Radius */
+  --radius-box: 1rem;
+  --radius-field: 0.75rem;
+}
+
+/* ========================================
+   DARK THEME
+======================================== */
+
+@plugin "daisyui/theme" {
+  name: "darktheme";
+  prefersdark: true;
+  color-scheme: dark;
+
+  /* Base */
+  --color-base-100: oklch(18% 0.015 260);
+  --color-base-200: oklch(22% 0.018 260);
+  --color-base-300: oklch(26% 0.02 260);
+  --color-base-content: oklch(94% 0.01 255);
+
+  /* Primary */
+  --color-primary: oklch(42% 0.16 295);
+  --color-primary-content: oklch(98% 0.01 295);
+
+  /* Secondary */
+  --color-secondary: oklch(60% 0.08 260);
+  --color-secondary-content: oklch(98% 0.01 260);
+
+  /* Accent */
+  --color-accent: oklch(70% 0.12 220);
+  --color-accent-content: oklch(20% 0.01 220);
+
+  /* States */
+  --color-success: oklch(70% 0.18 145);
+  --color-warning: oklch(78% 0.16 85);
+  --color-error: oklch(65% 0.18 25);
+  --color-info: oklch(72% 0.15 240);
+
+  /* Neutral */
+  --color-neutral: oklch(12% 0.01 260);
+  --color-neutral-content: oklch(94% 0.01 260);
+
+  /* Sidebar */
+  --sidebar-bg: oklch(16% 0.015 260);
+  --sidebar-hover: oklch(22% 0.02 260);
+  --sidebar-active: oklch(32% 0.08 295);
+  --sidebar-text: oklch(92% 0.01 250);
+
+  /* Radius */
+  --radius-box: 1rem;
+  --radius-field: 0.75rem;
+}
+
+/* ========================================
+   GLOBAL BASE
+======================================== */
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: 'Inter', sans-serif;
+  }
+
+  body {
+    @apply bg-base-100 text-base-content;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8125rem; /* ~13px base font */
+  }
+
+  /* Compact form controls (~25% reduction) */
+  .input:not(.input-xs):not(.input-sm):not(.input-lg),
+  .select:not(.select-xs):not(.select-sm):not(.select-lg) {
+    height: 2rem;
+    min-height: 2rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .input-sm,
+  .select-sm {
+    height: 1.625rem;
+    min-height: 1.625rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .textarea:not(.textarea-xs):not(.textarea-sm):not(.textarea-lg) {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Compact buttons (~25% reduction) */
+  .btn:not(.btn-xs):not(.btn-sm):not(.btn-lg) {
+    height: 2rem;
+    min-height: 2rem;
+    padding-left: 0.8rem;
+    padding-right: 0.8rem;
+    font-size: 0.8125rem;
+  }
+
+  .btn-sm {
+    height: 1.625rem;
+    min-height: 1.625rem;
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .btn-xs {
+    height: 1.25rem;
+    min-height: 1.25rem;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+    font-size: 0.6875rem;
+  }
+
+  /* Compact table rows and cells (~25% reduction) */
+  .table :where(th, td) {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.8125rem;
+  }
+
+  .table-sm :where(th, td) {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  /* Compact cards & badges */
+  .card-body {
+    padding: 1rem;
+    gap: 0.5rem;
+  }
+
+  .badge:not(.badge-xs):not(.badge-sm):not(.badge-lg) {
+    height: 1.25rem;
+    font-size: 0.75rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .badge-sm {
+    height: 1rem;
+    font-size: 0.6875rem;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+/* ========================================
+   CUSTOM UTILITIES
+======================================== */
+
+.modern-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modern-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.2);
+  border-radius: 999px;
+}
+
+.modern-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tasktable::-webkit-scrollbar {
+  display: none;
+}
+
+ #root ::-webkit-scrollbar{
+    display:none;
+  }

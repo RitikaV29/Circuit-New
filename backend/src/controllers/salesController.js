@@ -3,7 +3,7 @@
 
 const mongoose = require("mongoose")
 const Order = require("../models/order.model.js")
-const Lead = require("../models/Lead.model.js")
+const Lead = require("../models/lead.model.js")
 const Account = require("../models/Account.model.js")
 const Contact = require("../models/Contact.model.js")
 

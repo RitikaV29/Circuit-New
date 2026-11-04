@@ -1,5 +1,5 @@
-const LeadModel = require("../models/Lead.model");
-const Lead = require("../models/Lead.model.js")
+const LeadModel = require("../models/lead.model");
+
 const Account = require("../models/Account.model.js")
 const Contact = require("../models/Contact.model.js")
 const logger = require("../common/libs/logger");

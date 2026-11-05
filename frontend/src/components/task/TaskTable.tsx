@@ -98,6 +98,7 @@ const canEditTask = (task: Task) => {
   <td className="text-center">
     <div className="flex items-center justify-center gap-2">
 
+      {/* Edit */}
       {canEditTask(task) && (
         <div className="lg:tooltip" data-tip="Edit">
           <button
@@ -112,41 +113,31 @@ const canEditTask = (task: Task) => {
         </div>
       )}
 
-
-                    {/* <div className="lg:tooltip" data-tip="Delete">
-                    <button
-                      className="btn btn-sm btn-ghost hover:bg-error/10 text-error"
-                      onClick={(e) => {
-                        e.stopPropagation();
-
-                        Swal.fire({
-                          title: "Delete Task?",
-                          text: `Are you sure you want to delete "${task.title}"?`,
-                          icon: "warning",
-                          showCancelButton: true,
-                          confirmButtonColor: "#ef4444",
-                          cancelButtonColor: "#6b7280",
-                          confirmButtonText: "Yes, delete it",
-                        }).then((result) => {
-                          if (result.isConfirmed) {
-                            onDeleteTask(task);
-                          }
-                        });
-                      }}
-                    >
-                      <Trash2Icon size={16} />
-                    </button>
-                      </div>    
-
-
-
-
-                  </div>
-                </td>
-              )} */}
-              {canEditRole && (
+      {/* Delete - Only Admin, Manager, Owner */}
+      {canEditRole && (
         <div className="lg:tooltip" data-tip="Delete">
-          {/* Tumhara existing Delete button yahan same rahega */}
+          <button
+            className="btn btn-sm btn-ghost hover:bg-error/10 text-error"
+            onClick={(e) => {
+              e.stopPropagation();
+
+              Swal.fire({
+                title: "Delete Task?",
+                text: `Are you sure you want to delete "${task.title}"?`,
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#ef4444",
+                cancelButtonColor: "#6b7280",
+                confirmButtonText: "Yes, delete it",
+              }).then((result) => {
+                if (result.isConfirmed) {
+                  onDeleteTask(task);
+                }
+              });
+            }}
+          >
+            <Trash2Icon size={16} />
+          </button>
         </div>
       )}
 

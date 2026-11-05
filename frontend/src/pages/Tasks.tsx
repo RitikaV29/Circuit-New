@@ -49,7 +49,10 @@ export default function TaskDashboard() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<TaskView>("table");
-   const canCreateTask = auth?.user?.role !== "member"; // Only non-members can create tasks
+   const canCreateTask = Boolean(auth?.user);
+const isMember = auth?.user?.role === "employee";
+const currentUserId = auth?.user?.userId ;
+console.log("Current User ID:", currentUserId);
   /* ---------------- FETCH TASKS ---------------- */
 
   const fetchTasks = async () => {
@@ -279,14 +282,24 @@ export default function TaskDashboard() {
   <div className="flex flex-wrap gap-2 w-full lg:w-auto">
     
     {/* NEW TASK → ALWAYS VISIBLE (mobile + desktop) */}
-    {auth?.user?.role!="member"?<Button
+    {/* {auth?.user?.role!="member"?<Button
       size="sm"
       variant="primary"
       onClick={() => setOpen(true)}
       className="flex-1 sm:flex-none"
     >
       + New Task
-    </Button>:null}
+    </Button>:null} */}
+    {canCreateTask && (
+  <Button
+    size="sm"
+    variant="primary"
+    onClick={() => setOpen(true)}
+    className="flex-1 sm:flex-none"
+  >
+    + New Task
+  </Button>
+)}
     
 
     {/* THESE → ONLY DESKTOP */}
@@ -378,7 +391,7 @@ export default function TaskDashboard() {
 
       <MobileTabs active={active} onChange={setActive} />
 
-      {open && (
+      {/* {open && (
         <NewTaskModal
           onClose={() => setOpen(false)}
           onCreate={async () => {
@@ -387,7 +400,18 @@ export default function TaskDashboard() {
             
           }}
         />
-      )}
+      )} */}
+      {open && (
+  <NewTaskModal
+    onClose={() => setOpen(false)}
+    userId={isMember ? currentUserId : undefined}
+    hideAssignee={isMember}
+    onCreate={async () => {
+      await fetchTasks();
+      setOpen(false);
+    }}
+  />
+)}
     </div>
   );
 }

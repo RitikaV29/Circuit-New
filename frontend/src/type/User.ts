@@ -5,7 +5,7 @@ export type OrganizationMember = {
   imageUrl: string;
   name: string;
   organization: string; // Represents your MongoDB/Hex ObjectId string
-  role: "owner" | "admin" | "member"; // Restricted to specific role strings
+  role: "owner" | "admin" | "member"| "employee"; // Restricted to specific role strings
   slug: string;
   userId: string;       // Represents your MongoDB/Hex ObjectId string
   _id?: string;

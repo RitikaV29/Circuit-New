@@ -401,7 +401,16 @@ toast.success("Profile updated successfully");
   {renderInput("Passport Number", "passport")}
 
   {/* EMPLOYMENT */}
-  {renderInput("Employee ID", "employeeId")}
+  {/* {renderInput("Employee ID", "employeeId")} */}
+  <div>
+  <label className={labelClass}>Employee ID</label>
+  <input
+    type="text"
+    value={String(formData.employeeId || "")}
+    readOnly
+    className={`${inputClass} cursor-not-allowed opacity-70`}
+  />
+</div>
   {/* DESIGNATION */}
 <div>
   <label className={labelClass}>Designation</label>

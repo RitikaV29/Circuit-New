@@ -63,13 +63,24 @@ export default function NewTaskModal({
   hideAssignee 
 }: Props) {
   const { auth } = useAuth();
-
+const shouldHideAssignee = hideAssignee || Boolean(userId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  // const [assignee, setAssignee] = useState<User | null>(null);
- const [assignee, setAssignee] = useState<User | null>(
-      userId ? { id: userId, name: "" } : null
-);
+  
+
+// const [assignee, setAssignee] = useState<User | null>(
+//   userId ? { id: userId, name: "" } : null
+// );
+const [assignee, setAssignee] = useState<User | null>(null);
+
+useEffect(() => {
+  if (userId) {
+    setAssignee({
+      id: userId,
+      name: "Assigned to me",
+    });
+  }
+}, [userId]);
   const [assignees, setAssignees] = useState<User[]>([]);
   const [dueDate, setDueDate] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
@@ -167,7 +178,11 @@ export default function NewTaskModal({
       formData.append("description", description);
       formData.append("priority", priority);
       formData.append("status", "pending");
-      formData.append("assignedTo", assignee?.id || "");
+      // formData.append("assignedTo", assignee?.id || "");
+      formData.append(
+  "assignedTo",
+  userId || assignee?.id || ""
+);
       formData.append("dueDate", dueDate);
 
       attachments.forEach((file) => {
@@ -252,18 +267,24 @@ export default function NewTaskModal({
             maxLength={100}
           />
 
-          {/* <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"> */}
+         
           <div
+  // className={`grid gap-3 sm:gap-4 ${
+  //   userId ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+  // }`}
   className={`grid gap-3 sm:gap-4 ${
-    userId ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
-  }`}
+  shouldHideAssignee ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+}`}
 >
-            {/* <AssigneeSelect
-              users={assignees}
-              value={assignee ?? undefined}
-              onChange={setAssignee}
-            /> */}
-           {!hideAssignee && (
+          
+           {/* {!hideAssignee && (
+  <AssigneeSelect
+    users={assignees}
+    value={assignee ?? undefined}
+    onChange={setAssignee}
+  />
+)} */}
+{!shouldHideAssignee && (
   <AssigneeSelect
     users={assignees}
     value={assignee ?? undefined}
@@ -309,12 +330,12 @@ export default function NewTaskModal({
           <button
             className="btn btn-primary w-full sm:w-auto"
             disabled={
-              !title.trim() ||
-              !assignee ||
-              !dueDate ||
-              !selectedProject ||
-              creating
-            }
+  !title.trim() ||
+  (!shouldHideAssignee && !assignee) ||
+  !dueDate ||
+  !selectedProject ||
+  creating
+}
             onClick={handleCreateTask}
           >
             {creating ? "Creating..." : "Create Task"}

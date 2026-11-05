@@ -64,11 +64,7 @@ console.log("User:", req.user);
     }
 
     // Role check
-    if (!["admin", "manager", "owner"].includes(userRole)) {
-      return res.status(403).json({
-        message: "You are not authorized to add tasks",
-      });
-    }
+    
 
     // Project validation
     const project = await Project.findOne({ _id: projectId, orgId });
@@ -186,12 +182,12 @@ const updateTask = async (req, res) => {
       (uid) => uid.toString() === req.user._id.toString()
     );
 
-    if (!["admin", "manager", "owner"].includes(userRole) && !isAssigned) {
-      return res.status(403).json({
-        success: false,
-        message: "You are not authorized to update this task",
-      });
-    }
+    // if (!["admin", "manager", "owner"].includes(userRole) && !isAssigned) {
+    //   return res.status(403).json({
+    //     success: false,
+    //     message: "You are not authorized to update this task",
+    //   });
+    // }
 
     let {
       title,

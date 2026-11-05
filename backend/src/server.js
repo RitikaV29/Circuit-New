@@ -1,8 +1,15 @@
 // server.js — ERP SaaS Engine Boot
 
-require("dotenv").config();
-const http = require("http");
+// require("dotenv").config();
+// const http = require("http");
+const path = require("path");
 
+
+require("dotenv").config({
+  path: path.resolve(__dirname, "../.env"),
+});
+
+const http = require("http");
 // Safe Chalk Import (Handles ESM/CJS mismatch or missing package)
 let chalk;
 try {

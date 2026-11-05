@@ -14,8 +14,25 @@ interface Props {
 function TaskTable({ tasks, onOpenTask, onEditTask, onDeleteTask }: Props) {
   const { auth } = useAuth();
   const role = auth?.user?.role;
-  const canEdit = ["admin", "manager", "owner"].includes(role || "");
+  // const canEdit = ["admin", "manager", "owner"].includes(role || "");
 
+  const isEmployee = role === "employee";
+const currentUserId = auth?.user?.userId;
+
+const canEditRole = ["admin", "manager", "owner"].includes(role || "");
+
+const canEditTask = (task: Task) => {
+  if (canEditRole) return true;
+
+  const assignedUserId = task.assignedTo?.[0]?._id;
+
+  return Boolean(
+    isEmployee &&
+    currentUserId &&
+    assignedUserId &&
+    String(currentUserId) === String(assignedUserId)
+  );
+};
   if (tasks.length === 0) {
     return (
       <div className="bg-base-100 border border-base-300 rounded-lg p-6 text-center text-sm text-base-content/60">
@@ -33,9 +50,9 @@ function TaskTable({ tasks, onOpenTask, onEditTask, onDeleteTask }: Props) {
             <th className="whitespace-nowrap">Assignee</th>
             <th className="whitespace-nowrap">Status</th>
             <th className="whitespace-nowrap">Due</th>
-            {canEdit && (
-              <th className="whitespace-nowrap text-center">Action</th>
-            )}
+           {(canEditRole || isEmployee) && (
+  <th className="whitespace-nowrap text-center">Action</th>
+)}
           </tr>
         </thead>
 
@@ -61,7 +78,7 @@ function TaskTable({ tasks, onOpenTask, onEditTask, onDeleteTask }: Props) {
               </td>
               <td> {new Date(task.dueDate).toLocaleDateString("en-GB")}</td>
 
-              {canEdit && (
+              {/* {canEditTask(task) && (
                 <td className="text-center">
                   <div className="flex items-center justify-center gap-2">
                     <div className="lg:tooltip" data-tip="Edit">
@@ -76,10 +93,27 @@ function TaskTable({ tasks, onOpenTask, onEditTask, onDeleteTask }: Props) {
                       <FileEdit size={16} />
                     </button>
                     </div>
+ */}
+ {(canEditRole || isEmployee) && (
+  <td className="text-center">
+    <div className="flex items-center justify-center gap-2">
+
+      {canEditTask(task) && (
+        <div className="lg:tooltip" data-tip="Edit">
+          <button
+            className="btn btn-sm btn-ghost hover:bg-primary/10"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditTask(task);
+            }}
+          >
+            <FileEdit size={16} />
+          </button>
+        </div>
+      )}
 
 
-
-                    <div className="lg:tooltip" data-tip="Delete">
+                    {/* <div className="lg:tooltip" data-tip="Delete">
                     <button
                       className="btn btn-sm btn-ghost hover:bg-error/10 text-error"
                       onClick={(e) => {
@@ -109,7 +143,16 @@ function TaskTable({ tasks, onOpenTask, onEditTask, onDeleteTask }: Props) {
 
                   </div>
                 </td>
-              )}
+              )} */}
+              {canEditRole && (
+        <div className="lg:tooltip" data-tip="Delete">
+          {/* Tumhara existing Delete button yahan same rahega */}
+        </div>
+      )}
+
+    </div>
+  </td>
+)}
             </tr>
           ))}
         </tbody>

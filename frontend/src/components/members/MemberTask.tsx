@@ -86,6 +86,9 @@ const MemberTask = ({ memberId }: MemberTaskProps) => {
   const { auth } = useAuth();
   const slug = auth?.slug;
   const userId = auth?.user?.userId;
+  const role = auth?.user?.role;
+
+const canDeleteTask = ["admin", "manager", "owner"].includes(role || "");
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
@@ -377,15 +380,17 @@ const MemberTask = ({ memberId }: MemberTaskProps) => {
                         <MdEdit size={16} />
                       </button>
 
-                      <button
-                        className="btn btn-xs btn-error text-base-100"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteTask(task);
-                        }}
-                      >
-                        <MdDelete size={16} />
-                      </button>
+                     {canDeleteTask && (
+  <button
+    className="btn btn-xs btn-error text-base-100"
+    onClick={(e) => {
+      e.stopPropagation();
+      handleDeleteTask(task);
+    }}
+  >
+    <MdDelete size={16} />
+  </button>
+)}
                     </div>
                   </td>
                 </tr>

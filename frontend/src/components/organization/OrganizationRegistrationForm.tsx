@@ -56,8 +56,7 @@ export default function OrganizationForm() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-
-    if (name === "phoneNumber" && !/^\d*$/.test(value)) return;
+if (name === "phoneNumber" && !/^\d*$/.test(value)) return;
 
     setForm((prev) => ({
       ...prev,
@@ -67,8 +66,7 @@ export default function OrganizationForm() {
 
   const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-
-    if (name === "pincode" && !/^\d*$/.test(value)) return;
+if (name === "pincode" && !/^\d*$/.test(value)) return;
 
     setForm((prev) => ({
       ...prev,
@@ -276,14 +274,20 @@ export default function OrganizationForm() {
   onChange={handleChange}
 />
 
+
 <button
+aria-label={showPassword ? "Hide password" : "Show password"}
   type="button"
-  className="absolute bottom-3 right-4 flex items-center"
+  className="absolute  top-1/2 -translate-y-1/2 right-4 flex items-center"
   onClick={() => setShowPassword(prev => !prev)}
 >
   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
 </button>
+{errors.password && (
+  <p className={errorText}>{errors.password}</p>
+)}
 </div>
+
         </div>
       </div>
 
@@ -304,8 +308,12 @@ export default function OrganizationForm() {
               value={form.address.addressLine}
               onChange={handleAddressChange}
             />
-          </div>
+            {errors.addressLine && (
+            <p className={errorText}>{errors.addressLine}</p>
+          )}
 
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input
               name="city"
@@ -314,6 +322,7 @@ export default function OrganizationForm() {
               value={form.address.city}
               onChange={handleAddressChange}
             />
+            {errors.city && <p className={errorText}>{errors.city}</p>}
             <input
               name="state"
               className={input}
@@ -321,6 +330,7 @@ export default function OrganizationForm() {
               value={form.address.state}
               onChange={handleAddressChange}
             />
+            {errors.state && <p className={errorText}>{errors.state}</p>}
             <input
               name="country"
               className={input}
@@ -328,6 +338,7 @@ export default function OrganizationForm() {
               value={form.address.country}
               onChange={handleAddressChange}
             />
+            {errors.country && <p className={errorText}>{errors.country}</p>}
             <input
               name="pincode"
               maxLength={6}
@@ -336,6 +347,7 @@ export default function OrganizationForm() {
               value={form.address.pincode}
               onChange={handleAddressChange}
             />
+            {errors.pincode && <p className={errorText}>{errors.pincode}</p>}
           </div>
         </div>
       </div>

@@ -8,6 +8,8 @@ interface DateFieldProps {
   label?: string;
   disabled?: boolean;
   size?: FieldSize;
+  min?: string; // Minimum date in YYYY-MM-DD format
+  max?: string; // Maximum date in YYYY-MM-DD format
 }
 
 export default function DateField({
@@ -16,6 +18,8 @@ export default function DateField({
   label = "Due date",
   disabled = false,
   size = "md",
+  min,
+  max,
 }: DateFieldProps) {
   return (
     <label
@@ -35,6 +39,8 @@ export default function DateField({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
+        min={min}
+        max={max}
         className="bg-transparent outline-none text-sm text-base-content 
         focus:outline-none cursor-pointer"
       />

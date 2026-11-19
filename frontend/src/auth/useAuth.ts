@@ -7,6 +7,7 @@ export type AuthState = {
 };
 
 export type AuthContextType = {
+  updateAuthUser: (updatedUser: Partial<OrganizationMember>) => void;
   auth: AuthState;
 
   /**

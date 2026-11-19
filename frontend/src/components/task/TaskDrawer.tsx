@@ -261,7 +261,7 @@ const canUpdateProgress = !isEmployee || isAssignedToMe;
       formData.append("dueDate", dueDate);
       formData.append("tag", JSON.stringify(cleanedTags));
       formData.append("subtasks", JSON.stringify(cleanedSubtasks));
-
+formData.append("status", status);
       attachments.forEach((file) => {
         formData.append("attachments", file);
       });

@@ -354,6 +354,17 @@ export const AuthProvider = ({
     );
   }, []);
 
+  const updateAuthUser = useCallback(
+  (updatedUser: Partial<OrganizationMember>) => {
+    setAuth((prev) => ({
+      ...prev,
+      user: prev.user
+        ? { ...prev.user, ...updatedUser }
+        : null,
+    }));
+  },
+  []
+);
   return (
     <AuthContext.Provider
       value={{
@@ -363,6 +374,7 @@ export const AuthProvider = ({
         login,
         logout,
         loading,
+        updateAuthUser,
       }}
     >
       {!loading && children}

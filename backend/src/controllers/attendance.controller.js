@@ -578,7 +578,12 @@ const approveAttendance = asyncHandler(async (req, res) => {
   // Update the employee's record
   const record = attendance.records[recordIndex];
   attendance.records[recordIndex].status = status;
-  attendance.records[recordIndex].approval = status === 'PENDING' ? 'Pending' : 'Approved';
+ attendance.records[recordIndex].approval =
+  status === 'PENDING'
+    ? 'Pending'
+    : status === 'ABSENT'
+    ? 'Rejected'
+    : 'Approved';
   if (checkIn) attendance.records[recordIndex].checkIn = new Date(checkIn);
   if (checkOut) attendance.records[recordIndex].checkOut = new Date(checkOut);
   if (remarks) attendance.records[recordIndex].remarks = remarks;
@@ -1504,74 +1509,62 @@ console.log(
     2
   )
 );
-  const aggregationResult = await Attendance.aggregate([
-    // 1. Find all attendance sheets for today in the organization
-    {
-      $match: {
-        organization: orgId,
-        date: { $gte: today, $lt: tomorrow }
-      }
-    },
-    // 2. Deconstruct the records array to process each record individually
-    { $unwind: '$records' },
-    // 3. Join with the 'users' collection to get employee details for each record
-    {
-      $lookup: {
-        from: 'users',
-        localField: 'records.employee',
-        foreignField: '_id',
-        as: 'employeeDetails'
-      }
-    },
-    {
- $match: {
-  'records.status': { $in: ['PRESENT', 'PENDING'] },
-  'records.approval': 'Pending'
-}
-},
+  const aggregationResult = await Attendance.aggregate(
+ [
+  {
+    $match: {
+      organization: orgId,
+      date: { $gte: today, $lt: tomorrow }
+    }
+  },
+  { $unwind: '$records' },
+  {
+    $lookup: {
+      from: 'users',
+      localField: 'records.employee',
+      foreignField: '_id',
+      as: 'employeeDetails'
+    }
+  },
+  {
+    $unwind: {
+      path: '$employeeDetails',
+      preserveNullAndEmptyArrays: true
+    }
+  },
+  {
+    $facet: {
+      kpis: [
+        // Existing KPI pipeline
+      ],
 
-    { $unwind: { path: '$employeeDetails', preserveNullAndEmptyArrays: true } },
-    {
-      $facet: {
-        // 5a. Calculate KPIs
-        kpis: [
-          {
-            $group: {
-              _id: null,
-              presentToday: { $sum: { $cond: [{ $in: ['$records.status', ['PRESENT', 'HALF_DAY', 'PENDING']] }, 1, 0] } },
-              absentToday: { $sum: { $cond: [{ $eq: ['$records.status', 'ABSENT'] }, 1, 0] } },
-              lateEmployees: { $sum: { $cond: [{ $gt: ['$records.lateBy', 0] }, 1, 0] } },
-              pendingApprovals: { $sum: { $cond: [{ $eq: ['$records.approval', 'Pending'] }, 1, 0] } },
-              onLeave: { $sum: { $cond: [{ $eq: ['$records.status', 'ON_LEAVE'] }, 1, 0] } },
-              workFromHome: { $sum: { $cond: [{ $eq: ['$records.mode', 'wfh'] }, 1, 0] } },
-            }
+      approvals: [
+        {
+          $match: {
+            'records.approval': 'Pending'
           }
-        ],
-        // 5b. Get list of pending approvals
-        approvals: [
-          { $match: {    'records.status': 'PRESENT',
-                         'records.approval': 'Pending' } },
-          { $sort: { 'records.checkIn': 1 } },
-          { $limit: 10 }, // Limit to 10 for performance
-          {
-            $project: {
-              attendanceDocId: '$_id', // This is now the parent document's ID
-              _id: '$records._id', // This is the sub-record's ID
-              employeeId:"$records.employee",
-              // employeeId: '$employeeDetails.employeeId',
-              employeeName: '$employeeDetails.name',
-              profileImageUrl: '$employeeDetails.imageUrl',
-              department: '$employeeDetails.department',
-              checkIn: '$records.checkIn',
-              checkOut: '$records.checkOut',
-              workingHours: '$records.workingHours',
-              late: '$records.lateBy',
-              location: '$records.location',
-              status: '$records.status',
-              approval: '$records.approval'
-            }
+        },
+        { $sort: { 'records.checkIn': 1 } },
+        { $limit: 10 },
+        {
+          $project: {
+            attendanceDocId: '$_id',
+            _id: '$records._id',
+            employeeId: '$records.employee',
+            employeeName: '$employeeDetails.name',
+            profileImageUrl: '$employeeDetails.imageUrl',
+            department: '$employeeDetails.department',
+            checkIn: '$records.checkIn',
+            checkOut: '$records.checkOut',
+            workingHours: '$records.workingHours',
+            late: '$records.lateBy',
+            location: '$records.location',
+            status: '$records.status',
+            approval: '$records.approval'
           }
-        ],
+        }
+      ],
+
          employees: [
   {
     $sort: {

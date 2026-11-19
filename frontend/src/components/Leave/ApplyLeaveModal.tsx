@@ -38,7 +38,7 @@ export default function ApplyLeaveModal({
     session: "first-half",
     emergency: false,
   });
-
+const today = new Date().toLocaleDateString("en-CA");
   const isHalfDay = leave.type === "half-day";
 
   /* ================= CALCULATE DAYS ================= */
@@ -56,27 +56,46 @@ export default function ApplyLeaveModal({
   };
 
   /* ================= QUICK DATE ================= */
-  const handleQuickSelect = (option: string) => {
-    const today = new Date();
-    const tomorrow = new Date();
-    tomorrow.setDate(today.getDate() + 1);
+  // const handleQuickSelect = (option: string) => {
+  //   const today = new Date();
+  //   const tomorrow = new Date();
+  //   tomorrow.setDate(today.getDate() + 1);
 
-    let selected = "";
+  //   let selected = "";
 
-    if (option === "today")
-      selected = today.toISOString().split("T")[0];
+  //   if (option === "today")
+  //     selected = today.toISOString().split("T")[0];
 
-    if (option === "tomorrow")
-      selected = tomorrow.toISOString().split("T")[0];
+  //   if (option === "tomorrow")
+  //     selected = tomorrow.toISOString().split("T")[0];
 
-    setLeave({
-      ...leave,
-      quickDay: option,
-      fromDate: selected,
-      toDate: selected,
-    });
-  };
+  //   setLeave({
+  //     ...leave,
+  //     quickDay: option,
+  //     fromDate: selected,
+  //     toDate: selected,
+  //   });
+  // };
+const handleQuickSelect = (option: string) => {
+  const today = new Date().toLocaleDateString("en-CA");
 
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+
+  const tomorrow = tomorrowDate.toLocaleDateString("en-CA");
+
+  let selected = "";
+
+  if (option === "today") selected = today;
+  if (option === "tomorrow") selected = tomorrow;
+
+  setLeave((prev) => ({
+    ...prev,
+    quickDay: option,
+    fromDate: selected,
+    toDate: selected,
+  }));
+};
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 ">
       <div id="LeaveForm" className=" w-full max-w-2xl max-h-[90vh] bg-base-100 rounded-2xl shadow-xl border border-base-300 overflow-scroll ">
@@ -170,6 +189,8 @@ export default function ApplyLeaveModal({
           <div className="grid md:grid-cols-2 gap-4">
             <DateField
               label="From"
+              min={today}
+              max={leave.toDate || undefined}
               value={leave.fromDate}
               onChange={(date) =>
                 setLeave({ ...leave, fromDate: date })
@@ -179,11 +200,14 @@ export default function ApplyLeaveModal({
             {!isHalfDay && (
               <DateField
                 label="To"
+                min={leave.fromDate || today}
+             
                 value={leave.toDate}
                 onChange={(date) =>
                   setLeave({ ...leave, toDate: date })
                 }
               />
+               
             )}
           </div>
 

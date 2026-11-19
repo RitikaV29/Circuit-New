@@ -24,7 +24,7 @@ interface Props {
 }
 
 export default function ProfileSidebar({ member, onUpdate }: Props) {
-  const { auth } = useAuth();
+  const { auth, updateAuthUser } = useAuth();
   const slug = auth?.slug;
 
   const [isEditing, setIsEditing] = useState(false);
@@ -84,7 +84,16 @@ const updatedMember: Member =
   response.data?.data ??
   response.data;
 
+// setFormData(updatedMember);
+// onUpdate?.(updatedMember);
+// setIsEditing(false);
 setFormData(updatedMember);
+
+// Update global auth state
+updateAuthUser({
+  imageUrl: updatedMember.imageUrl,
+});
+
 onUpdate?.(updatedMember);
 setIsEditing(false);
 toast.success("Profile updated successfully");
@@ -110,7 +119,6 @@ toast.success("Profile updated successfully");
       setFormData((prev) => ({
         ...prev,
         imageUrl: imgUrl,
-        imgUrl,
       }));
     } catch (error) {
       console.error("Error uploading image:", error);
@@ -170,9 +178,9 @@ toast.success("Profile updated successfully");
         {/* AVATAR */}
         <div className="relative -mt-12 flex justify-center">
           <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-base-100 bg-base-100 shadow-lg">
-            {(formData.imageUrl || formData.imgUrl)?.trim() ? (
+            {(formData.imageUrl)?.trim() ? (
               <img
-                src={formData.imageUrl || formData.imgUrl}
+                src={formData.imageUrl}
                 alt={formData.name || "User"}
                 className="h-full w-full object-cover"
               />
@@ -322,9 +330,9 @@ toast.success("Profile updated successfully");
             {/* AVATAR UPLOAD */}
             <div className="mb-6 flex items-center gap-4">
               <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-base-200">
-                {(formData.imageUrl || formData.imgUrl)?.trim() ? (
+                {(formData.imageUrl)?.trim() ? (
                   <img
-                    src={formData.imageUrl || formData.imgUrl}
+                    src={formData.imageUrl}
                     alt="Profile preview"
                     className="h-full w-full object-cover"
                   />

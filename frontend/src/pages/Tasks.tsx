@@ -93,13 +93,22 @@ console.log("Current User ID:", currentUserId);
     }
   };
 
-  const handleTaskUpdated = (updatedTask: Task) => {
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task._id === updatedTask._id ? updatedTask : task,
-      ),
-    );
-  };
+  // const handleTaskUpdated = (updatedTask: Task) => {
+  //   setTasks((prevTasks) =>
+  //     prevTasks.map((task) =>
+  //       task._id === updatedTask._id ? updatedTask : task,
+  //     ),
+  //   );
+  // };
+ const handleTaskUpdated = (updatedTask: Task) => {
+  setTasks((prevTasks) =>
+    prevTasks.map((task) =>
+      String(task._id) === String(updatedTask._id)
+        ? { ...task, ...updatedTask }
+        : task
+    )
+  );
+};
 
   const handleStatusChange = async (taskId: string, newStatus: TaskStatus, projectId?: string) => {
     try {

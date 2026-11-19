@@ -24,6 +24,8 @@ export const useAdminAttendance = () => {
     setError(null);
     try {
       const response = await getAdminDashboard(slug);
+      console.log("Admin Dashboard API Response:", response.data);
+console.log("Dashboard Data:", response.data.data);
       setData(response.data.data);
       if (showToast) toast.success("Admin data refreshed!");
     } catch (err: any) {
@@ -35,10 +37,14 @@ export const useAdminAttendance = () => {
     }
   }, []);
   // Dependency array for useCallback should include 'slug'
-  useEffect(() => {
+  // useEffect(() => {
+  //   fetchData();
+  // }, [fetchData]);
+useEffect(() => {
+  if (slug) {
     fetchData();
-  }, [fetchData]);
-
+  }
+}, [fetchData, slug]);
   const handleAction = async (
     actionFn: () => Promise<void>,
     id: string,

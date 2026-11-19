@@ -31,7 +31,7 @@ function SalaryRow({
             value={label}
             placeholder="Component Name..."
             onChange={(e) => onLabelChange?.(e.target.value)}
-            className="input input-sm input-bordered w-32 bg-base-100"
+            className="input input-sm input-bordered w-32 bg-base-100 text-center"
           />
         </div>
       ) : (
@@ -44,7 +44,7 @@ function SalaryRow({
             type="number"
             value={amount === 0 ? "" : amount}
             onChange={(e) => onChange?.(Number(e.target.value) || 0)}
-            className="input input-sm input-bordered w-24 text-right bg-base-100 font-mono"
+            className="input input-sm input-bordered w-24 text-center bg-base-100 font-mono"
           />
         </div>
       ) : (

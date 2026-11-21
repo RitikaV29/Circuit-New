@@ -577,6 +577,8 @@ exports.updateOrder = async (req, res) => {
       "Pending",
       "Pending Approval",
       "Approved",
+      "Shipped",
+      "Delivered",
       "Processing",
       "Awaiting Payment",
       "Completed",

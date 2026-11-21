@@ -82,28 +82,68 @@ export default function AttendanceTable({
     setSelectedIds(allSelected ? [] : selectableRecords.map((r) => r.id));
   };
 
+  // const handleBulkAction = async (status: "PRESENT" | "ABSENT") => {
+  //   if (!auth?.slug) return;
+  //   const selectedRecords = paginatedRecords.filter((r) =>
+  //     selectedIds.includes(r.id),
+  //   );
+
+  //   const promises = selectedRecords.map((rec) =>
+  //     approveAttendance(auth.slug!, rec.attendanceDocId, {
+  //       employeeId: rec.employeeId,
+  //       status,
+  //     }),
+  //   );
+
+  //   await toast.promise(Promise.all(promises), {
+  //     pending: `Updating ${promises.length} records...`,
+  //     success: `${promises.length} records updated successfully!`,
+  //     error: "Some updates failed. Please review.",
+  //   });
+  //   onUpdate();
+  //   setSelectedIds([]);
+  // };
+
   const handleBulkAction = async (status: "PRESENT" | "ABSENT") => {
-    if (!auth?.slug) return;
-    const selectedRecords = paginatedRecords.filter((r) =>
-      selectedIds.includes(r.id),
-    );
+  if (!auth?.slug) return;
 
-    const promises = selectedRecords.map((rec) =>
-      approveAttendance(auth.slug!, rec.attendanceDocId, {
-        employeeId: rec.employeeId,
-        status,
-      }),
-    );
+  const selectedRecords = records.filter((r) =>
+    selectedIds.includes(r.id),
+  );
 
-    await toast.promise(Promise.all(promises), {
-      pending: `Updating ${promises.length} records...`,
-      success: `${promises.length} records updated successfully!`,
-      error: "Some updates failed. Please review.",
-    });
-    onUpdate();
-    setSelectedIds([]);
-  };
+  console.log("Selected Records:", selectedRecords);
 
+  const results = await Promise.allSettled(
+    selectedRecords.map(async (rec) => {
+      try {
+        const response = await approveAttendance(auth.slug!, rec.attendanceDocId, {
+          employeeId: rec.employeeId,
+          status,
+        });
+
+        console.log(`Success: ${rec.employee}`, response);
+        return response;
+      } catch (error: any) {
+        console.error(`Failed: ${rec.employee}`, {
+          attendanceDocId: rec.attendanceDocId,
+          employeeId: rec.employeeId,
+          error: error.response?.data || error.message,
+        });
+
+        throw error;
+      }
+    }),
+  );
+
+  const failed = results.filter((r) => r.status === "rejected").length;
+  const successful = results.length - failed;
+
+  toast.info(`${successful} successful, ${failed} failed`);
+
+  if (successful > 0) onUpdate();
+
+  setSelectedIds([]);
+};
   return (
     <div className="bg-base-100  rounded-lg overflow-hidden text-sm scale-[0.98] ">
       <div className="overflow-x-auto rounded-lg">

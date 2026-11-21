@@ -108,7 +108,8 @@ const [filterAssignee, setFilterAssignee] = useState("All");
   const [newFollowUpDate, setNewFollowUpDate] = useState("");
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
-
+const [deleteTaskModalOpen, setDeleteTaskModalOpen] = useState(false);
+const [taskToDelete, setTaskToDelete] = useState<SalesTask | null>(null);
   // Data Fetching
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["salesTasks", auth.slug],
@@ -389,7 +390,17 @@ console.log(data?.data);
             <li><a onClick={() => setSelectedTask(row.original)}><MdViewList size={16} /> View Details</a></li>
             <li><a onClick={(e) => { e.stopPropagation(); setTaskToEdit(row.original); setEditModalOpen(true); }}><MdEdit size={16} /> Edit Task</a></li>
             <div className="divider my-1"></div>
-            <li><a className="text-error hover:bg-error/10" onClick={(e) => handleDelete(e, row.original.id)}><MdDelete size={16} /> Delete</a></li>
+           <li>
+  <a
+    className="text-error hover:bg-error/10"
+    onClick={() => {
+      setTaskToDelete(row.original);
+      setDeleteTaskModalOpen(true);
+    }}
+  >
+    <MdDelete size={16} /> Delete
+  </a>
+</li>
           </ul>
         </div>
       ),
@@ -540,20 +551,26 @@ console.log(data?.data);
       toast.error("Failed to update task status.");
     }
   };
+const handleDelete = async () => {
+  if (!taskToDelete?.id) return;
 
-  const handleDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (window.confirm("Are you sure you want to delete this task?")) {
-      try {
-        await deleteMutation.mutateAsync(id);
-        setSuccessMessage("Task deleted successfully!");
-        setSuccessModalOpen(true);
-        if (selectedTask?.id === id) setSelectedTask(null);
-      } catch (err) {
-        toast.error("Failed to delete task.");
-      }
+  try {
+    await deleteMutation.mutateAsync(taskToDelete.id);
+
+    setSuccessMessage("Task deleted successfully!");
+    setSuccessModalOpen(true);
+
+    if (selectedTask?.id === taskToDelete.id) {
+      setSelectedTask(null);
     }
-  };
+
+    setDeleteTaskModalOpen(false);
+    setTaskToDelete(null);
+  } catch (error) {
+    toast.error("Failed to delete task.");
+    console.error(error);
+  }
+};
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
     e.dataTransfer.setData("taskId", taskId);
@@ -1065,6 +1082,40 @@ console.log(data?.data);
         </div>
       </dialog> 
 
+{/* Delete Confirmation Modal */}
+<dialog className={`modal ${deleteTaskModalOpen ? "modal-open" : ""}`}>
+  <div className="modal-box">
+    <h3 className="font-bold text-lg text-error">
+      Delete Task
+    </h3>
+
+    <p className="py-4 text-base-content/80">
+      Are you sure you want to delete{" "}
+      <strong>{taskToDelete?.title}</strong>?
+      This action cannot be undone.
+    </p>
+
+    <div className="modal-action mt-6">
+      <button
+        className="btn btn-ghost"
+        onClick={() => {
+          setDeleteTaskModalOpen(false);
+          setTaskToDelete(null);
+        }}
+      >
+        Cancel
+      </button>
+
+      <button
+        className="btn btn-error text-white"
+        onClick={handleDelete}
+        disabled={deleteMutation.isPending}
+      >
+        {deleteMutation.isPending ? "Deleting..." : "Yes, Delete"}
+      </button>
+    </div>
+  </div>
+</dialog>
       {/* <dialog className={`modal ${editModalOpen ? "modal-open" : ""}`}>
         <div className="modal-box max-w-4xl">
           <h3 className="font-bold text-lg mb-4">Edit Task</h3>

@@ -144,7 +144,13 @@ export default function NewOrderForm() {
     }
   }, [products]);
   
+const handleDuplicateItem = (index: number) => {
+  const currentItem = getValues(`items.${index}`);
 
+  if (!currentItem) return;
+
+  append({ ...currentItem });
+};
   const customers = useMemo(() => {
     return accountsData?.data?.data?.map((acc: any) => ({
       id: acc._id,
@@ -515,12 +521,12 @@ const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectEleme
         ]}
       >
         <div className="dropdown dropdown-end">
-          <button
+         <button
             tabIndex={0}
             type="button"
             className="btn btn-outline btn-sm gap-2 bg-base-100"
           >
-            <MdContentCopy size={16} /> Load Template
+            <MdContentCopy size={16} /> Load Template 
           </button>
           <ul
             tabIndex={0}
@@ -723,7 +729,8 @@ const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectEleme
                 </thead>
                 <tbody>
                   {fields.map((field, index) => {
-                    const item = wItems[index];
+                    // const item = wItems[index];
+                    const item = wItems?.[index] ?? field;
                     const sp = item.sellingPrice || 0;
                     const qty = item.quantity || 0;
                     const base = sp;
@@ -782,8 +789,16 @@ const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectEleme
                           </td>
                           <td className="align-top pt-2 text-right">
                             <div className="join">
-                              <button type="button" onClick={() => append({...item})} className="btn btn-xs btn-ghost join-item" title="Duplicate"><MdContentCopy/></button>
-                              <button type="button" onClick={() => remove(index)} className="btn btn-xs btn-ghost text-error hover:bg-error hover:text-white join-item" disabled={fields.length === 1} title="Delete"><MdDelete size={14}/></button>
+                              <button type="button" onClick={() => handleDuplicateItem(index)} className="btn btn-xs btn-ghost join-item" title="Duplicate"><MdContentCopy/></button>
+                             <button
+  type="button"
+  onClick={() => remove(index)}
+  disabled={fields.length === 1}
+  className="btn btn-xs btn-ghost text-error hover:bg-error hover:text-white join-item"
+  title="Delete"
+>
+  <MdDelete size={14} />
+</button>
                             </div>
                           </td>
                         </tr>

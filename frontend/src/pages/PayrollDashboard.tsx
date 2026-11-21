@@ -42,7 +42,11 @@ export default function PayrollDashboard() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedSlip, setSelectedSlip] = useState<any>(null);
   const [selectedSlips, setSelectedSlips] = useState<Set<string>>(new Set());
-
+const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+const [transactionId, setTransactionId] = useState("");
+const [paymentType, setPaymentType] = useState<"single" | "bulk">("single");
+const [selectedSlipId, setSelectedSlipId] = useState<string | null>(null);
+const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const months = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, name: new Date(0, i).toLocaleString('default', { month: 'long' }) }));
   const years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i);
 
@@ -70,40 +74,92 @@ export default function PayrollDashboard() {
     }
   }, [auth.slug, month, year]);
 
-  const handleMarkPaid = async (slipId: string) => {
-    const transactionId = window.prompt("Enter Transaction/UTR Number:");
-    if (!transactionId) return;
+  // const handleMarkPaid = async (slipId: string) => {
+  //   const transactionId = window.prompt("Enter Transaction/UTR Number:");
+  //   if (!transactionId) return;
 
-    try {
-      await markSlipPaid(auth.slug, slipId, { transactionId, paymentMode: "NEFT" });
+  //   try {
+  //     await markSlipPaid(auth.slug, slipId, { transactionId, paymentMode: "NEFT" });
+  //     toast.success("Payroll marked as PAID!");
+  //     fetchDashboardData();
+  //   } catch (error: any) {
+  //     toast.error(error.response?.data?.message || "Failed to mark as paid");
+  //   }
+  // };
+
+
+  
+  // const handleBulkMarkPaid = async () => {
+  //   if (selectedSlips.size === 0) return;
+  //   const transactionId = window.prompt("Enter Transaction/UTR Number for Bulk Payment:");
+  //   if (!transactionId) return;
+
+  //   setLoading(true);
+  //   try {
+  //     const promises = Array.from(selectedSlips).map(id =>
+  //       markSlipPaid(auth.slug, id, { transactionId, paymentMode: "NEFT" })
+  //     );
+  //     await Promise.all(promises);
+  //     toast.success(`Successfully marked ${selectedSlips.size} slips as PAID!`);
+  //     setSelectedSlips(new Set());
+  //     fetchDashboardData();
+  //   } catch (error: any) {
+  //     toast.error(error.response?.data?.message || "Failed to process bulk payment");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+const openPaymentModal = (type: "single" | "bulk", slipId?: string) => {
+  setPaymentType(type);
+  setSelectedSlipId(slipId || null);
+  setTransactionId("");
+  setPaymentModalOpen(true);
+};
+
+const handleConfirmPayment = async () => {
+  const trimmedTransactionId = transactionId.trim();
+
+  if (!trimmedTransactionId) {
+    toast.error("Please enter Transaction/UTR Number");
+    return;
+  }
+
+  setIsProcessingPayment(true);
+
+  try {
+    if (paymentType === "single" && selectedSlipId) {
+      await markSlipPaid(auth.slug, selectedSlipId, {
+        transactionId: trimmedTransactionId,
+        paymentMode: "NEFT",
+      });
+
       toast.success("Payroll marked as PAID!");
-      fetchDashboardData();
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Failed to mark as paid");
-    }
-  };
-
-  const handleBulkMarkPaid = async () => {
-    if (selectedSlips.size === 0) return;
-    const transactionId = window.prompt("Enter Transaction/UTR Number for Bulk Payment:");
-    if (!transactionId) return;
-
-    setLoading(true);
-    try {
-      const promises = Array.from(selectedSlips).map(id =>
-        markSlipPaid(auth.slug, id, { transactionId, paymentMode: "NEFT" })
+    } else if (paymentType === "bulk") {
+      await Promise.all(
+        Array.from(selectedSlips).map(id =>
+          markSlipPaid(auth.slug, id, {
+            transactionId: trimmedTransactionId,
+            paymentMode: "NEFT",
+          })
+        )
       );
-      await Promise.all(promises);
+
       toast.success(`Successfully marked ${selectedSlips.size} slips as PAID!`);
       setSelectedSlips(new Set());
-      fetchDashboardData();
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Failed to process bulk payment");
-    } finally {
-      setLoading(false);
     }
-  };
 
+    setPaymentModalOpen(false);
+    setTransactionId("");
+    setSelectedSlipId(null);
+
+    await fetchDashboardData();
+  } catch (error: any) {
+    toast.error(error.response?.data?.message || "Failed to process payment");
+  } finally {
+    setIsProcessingPayment(false);
+  }
+};
   const toggleSelectAll = () => {
     if (selectedSlips.size === currentSlips.length) {
       setSelectedSlips(new Set());
@@ -177,7 +233,7 @@ export default function PayrollDashboard() {
             <span className="text-sm font-medium text-base-content/70 bg-base-200 px-3 py-1 rounded-full">
               {selectedSlips.size} selected
             </span>
-            <button className="btn btn-success btn-sm text-success-content" onClick={handleBulkMarkPaid}>
+            <button className="btn btn-success btn-sm text-success-content" onClick={() => openPaymentModal("bulk")}>
               <MdPayment size={18} /> Mark Paid
             </button>
           </div>
@@ -311,7 +367,7 @@ export default function PayrollDashboard() {
                     <MdDownload size={18} />
                   </button>
                   {slip.paymentStatus === "PENDING" ? (
-                    <button className="btn btn-sm btn-circle btn-ghost text-success" title="Mark as Paid" onClick={() => handleMarkPaid(slip._id)}>
+                    <button className="btn btn-sm btn-circle btn-ghost text-success" title="Mark as Paid" onClick={() => openPaymentModal("single", slip._id)}>
                       <MdPayment size={18} />
                     </button>
                   ) : (
@@ -345,7 +401,57 @@ export default function PayrollDashboard() {
           </div>
         )}
       </div>
+{paymentModalOpen && (
+  <dialog className="modal modal-open">
+    <div className="modal-box max-w-md">
+      <h3 className="font-bold text-lg">
+        Mark Payroll as Paid
+      </h3>
 
+      <p className="text-sm text-base-content/60 mt-2">
+        {paymentType === "bulk"
+          ? `Enter Transaction/UTR Number for ${selectedSlips.size} selected payslips.`
+          : "Enter Transaction/UTR Number to confirm this payment."}
+      </p>
+
+      <div className="mt-5">
+        <label className="label">
+          <span className="label-text font-medium">
+            Transaction/UTR Number <span className="text-error">*</span>
+          </span>
+        </label>
+
+        <Input
+          placeholder="Enter Transaction/UTR Number"
+          value={transactionId}
+          onChange={(e) => setTransactionId(e.target.value)}
+          className="w-full"
+        />
+      </div>
+
+      <div className="modal-action">
+        <button
+          className="btn btn-ghost"
+          disabled={isProcessingPayment}
+          onClick={() => {
+            setPaymentModalOpen(false);
+            setTransactionId("");
+          }}
+        >
+          Cancel
+        </button>
+
+        <button
+          className="btn btn-success"
+          disabled={!transactionId.trim() || isProcessingPayment}
+          onClick={handleConfirmPayment}
+        >
+          {isProcessingPayment ? "Processing..." : "Confirm Payment"}
+        </button>
+      </div>
+    </div>
+  </dialog>
+)}
       {selectedSlip && (
         <SalarySlipModal slip={selectedSlip} onClose={() => setSelectedSlip(null)} />
       )}

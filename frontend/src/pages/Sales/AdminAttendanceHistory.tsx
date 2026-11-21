@@ -24,6 +24,7 @@ import AttendanceDetailsDrawer from "../../components/sales/AttendanceDetailsDra
 import { useAllAttendance, useAdminDashboardStats, useApproveAttendance, useRejectAttendance } from "../../hooks/useAttendance";
 import { defaultAttendanceFilters } from "../../type/attendance";
 import type { Attendance, AttendanceFilters as Filters } from "../../type/attendance";
+import { generateAttendanceSlip } from "@/utils/generateAttendanceSlip";
 
 const DEPARTMENTS = ["Engineering", "Sales", "HR", "Finance", "Support"];
 
@@ -45,6 +46,11 @@ export default function AdminAttendanceHistory() {
     const records: Attendance[] =
   data?.data?.data ?? [];
   const allSelected = records.length > 0 && records.every((r) => selectedIds.has(r._id));
+
+  function handleDownloadSlip(record: Attendance) {
+    console.log("Downloading attendance slip for record:", record);
+    generateAttendanceSlip(record);
+  }
 
   function handleFiltersChange(next: Filters) {
     setFilters(next);
@@ -175,7 +181,7 @@ export default function AdminAttendanceHistory() {
           error={isError ? "Failed to load attendance records." : null}
           onRetry={() => refetch()}
           onView={setSelected}
-          onDownloadSlip={() => {}}
+          onDownloadSlip={handleDownloadSlip}
           showEmployeeColumn
           showAdminColumns
           onResetFilters={() => handleFiltersChange(defaultAttendanceFilters)}

@@ -202,6 +202,8 @@ const orderSchema = new mongoose.Schema(
         "Pending",
         "Pending Approval",
         "Approved",
+        "Shipped",
+        "Delivered",
         "Processing",
         "Awaiting Payment",
         "Completed",

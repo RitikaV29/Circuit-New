@@ -25,7 +25,7 @@ export const isAdminRole = (role?: string | null): boolean => {
 export const isManagementRole = (role?: string | null): boolean => {
   if (!role) return false;
   const normalized = role.toLowerCase();
-  return normalized === "admin" || normalized === "owner" || normalized === "manager";
+  return normalized === "admin" || normalized === "owner" ;
 };
 
 export const hasRequiredRole = (userRole?: string | null, allowedRoles?: string[]): boolean => {

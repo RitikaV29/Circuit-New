@@ -58,15 +58,16 @@ function EmptyChart({ height = 220 }: { height?: number }) {
 }
 
 /** Chart action bar (Refresh / chart icon / share / Split Axis / Sort) */
-function ChartActions({ onRefresh }: { onRefresh?: () => void }) {
+function ChartActions({ onRefresh, isFetching }: { onRefresh?: () => void; isFetching?: boolean }) {
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
       <button
         onClick={onRefresh}
+        disabled={isFetching}
         className="btn btn-xs btn-outline gap-1 text-xs normal-case"
       >
         <MdRefresh size={13} />
-        Refresh
+       {isFetching ? "Refreshing..." : "Refresh"}
       </button>
       <button className="btn btn-xs btn-outline px-2">
         <MdBarChart size={14} />
@@ -86,67 +87,67 @@ function ChartActions({ onRefresh }: { onRefresh?: () => void }) {
 }
 
 /** Forecast panel (Detailed or Brief) */
-function ForecastPanel({
-  title,
-  data,
-}: {
-  title: string;
-  data?: { month: string; forecast: number; actual: number }[];
-}) {
-  const [key, setKey] = useState(0);
-  const hasData = data && data.length > 0;
+// function ForecastPanel({
+//   title,
+//   data,
+// }: {
+//   title: string;
+//   data?: { month: string; forecast: number; actual: number }[];
+// }) {
+//   const [key, setKey] = useState(0);
+//   const hasData = data && data.length > 0;
 
-  return (
-    <div className="border border-base-300 rounded-xl bg-base-100 flex flex-col overflow-hidden">
-      {/* header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-base-300">
-        <span className="font-semibold text-sm text-base-content">{title}</span>
-        <button
-          onClick={() => setKey((k) => k + 1)}
-          className="btn btn-xs btn-outline normal-case text-xs"
-        >
-          Regenerate
-        </button>
-      </div>
+//   return (
+//     <div className="border border-base-300 rounded-xl bg-base-100 flex flex-col overflow-hidden">
+//       {/* header */}
+//       <div className="flex items-center justify-between px-4 py-3 border-b border-base-300">
+//         <span className="font-semibold text-sm text-base-content">{title}</span>
+//         <button
+//           onClick={() => setKey((k) => k + 1)}
+//           className="btn btn-xs btn-outline normal-case text-xs"
+//         >
+//           Regenerate
+//         </button>
+//       </div>
 
-      {/* chart toolbar */}
-      <div className="px-4 pt-3">
-        <ChartActions onRefresh={() => setKey((k) => k + 1)} />
-      </div>
+//       {/* chart toolbar */}
+//       <div className="px-4 pt-3">
+//         <ChartActions onRefresh={() => setKey((k) => k + 1)} />
+//       </div>
 
-      {/* chart body */}
-      <div className="flex-1 p-4">
-        {hasData ? (
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart key={key} data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="oklch(var(--b3))" />
-              <XAxis
-                dataKey="month"
-                tick={{ fontSize: 11, fill: "oklch(var(--bc)/0.6)" }}
-              />
-              <YAxis tick={{ fontSize: 11, fill: "oklch(var(--bc)/0.6)" }} />
-              <Tooltip
-                contentStyle={{
-                  background: "oklch(var(--b1))",
-                  border: "1px solid oklch(var(--b3))",
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="forecast" fill="#a855f7" radius={[3, 3, 0, 0]} name="Forecast" />
-              <Bar dataKey="actual" fill="#22c55e" radius={[3, 3, 0, 0]} name="Actual" />
-            </BarChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="flex items-center justify-center h-48">
-            <span className="text-error font-semibold text-sm">No Data Available</span>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+//       {/* chart body */}
+//       <div className="flex-1 p-4">
+//         {hasData ? (
+//           <ResponsiveContainer width="100%" height={220}>
+//             <BarChart key={key} data={data}>
+//               <CartesianGrid strokeDasharray="3 3" stroke="oklch(var(--b3))" />
+//               <XAxis
+//                 dataKey="month"
+//                 tick={{ fontSize: 11, fill: "oklch(var(--bc)/0.6)" }}
+//               />
+//               <YAxis tick={{ fontSize: 11, fill: "oklch(var(--bc)/0.6)" }} />
+//               <Tooltip
+//                 contentStyle={{
+//                   background: "oklch(var(--b1))",
+//                   border: "1px solid oklch(var(--b3))",
+//                   borderRadius: 8,
+//                   fontSize: 12,
+//                 }}
+//               />
+//               <Legend wrapperStyle={{ fontSize: 12 }} />
+//               <Bar dataKey="forecast" fill="#a855f7" radius={[3, 3, 0, 0]} name="Forecast" />
+//               <Bar dataKey="actual" fill="#22c55e" radius={[3, 3, 0, 0]} name="Actual" />
+//             </BarChart>
+//           </ResponsiveContainer>
+//         ) : (
+//           <div className="flex items-center justify-center h-48">
+//             <span className="text-error font-semibold text-sm">No Data Available</span>
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   );
+// }
 
 /** Generic bar/line chart section used for Product / Employee / Region / Weekly */
 function SalesChartCard({
@@ -233,7 +234,7 @@ export default function SalesDashboard({
   const { auth } = useAuth();
   const slug = auth?.slug;
 
-  const { data: response, isLoading, isError, refetch } = useQuery({
+  const { data: response, isFetching,isLoading, isError, refetch } = useQuery({
     queryKey: ["salesDashboard", slug],
     queryFn: () => getSalesDashboardData(slug!),
     enabled: !!slug,
@@ -281,7 +282,14 @@ export default function SalesDashboard({
           ]}
           showRefresh
           onRefresh={() => refetch()}
+          
         />
+        {isFetching && (
+          <div className="flex items-center gap-2 text-sm text-base-content/60">
+            <span className="loading loading-spinner loading-xs"></span>
+            Refreshing data...
+          </div>
+        )}
 
         {/* ── STAT CARDS ── */}
         <StatsGrid
@@ -323,10 +331,10 @@ export default function SalesDashboard({
         />
 
         {/* ── FORECAST PANELS ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <ForecastPanel title="Detailed Forecast vs Actual" data={detailedForecast} />
           <ForecastPanel title="Brief Forecast Vs Actual" data={briefForecast} />
-        </div>
+        </div> */}
 
       </div>
     </div>

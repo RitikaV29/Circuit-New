@@ -22,30 +22,59 @@ export type AttendanceStatus =
   | "Holiday"
   | "WFH";
 
+// export interface Attendance {
+//   imageUrl:string,
+//   _id: string;
+//   employeeId: string;
+//   employeeName: string;
+//   department: string;
+//   designation: string;
+//   profileImage: string;
+//   date: string; // ISO date, e.g. "2026-07-14"
+//   checkIn: string; // "09:04 AM"
+//   checkOut: string; // "06:12 PM"
+//   totalHours: number;
+//   overtimeHours: number;
+//   breakHours: number;
+//   lateMinutes: number;
+//   earlyLeaveMinutes: number;
+//   status: "PRESENT" | "PENDING";
+//   approval?: "Pending" | "Approved" | "Rejected";  shift: string;
+//   remarks?: string;
+//   location?: string;
+//   device?: string;
+//   email:string;
+// }
 export interface Attendance {
-  imageUrl:string,
   _id: string;
-  employeeId: string;
-  employeeName: string;
-  department: string;
-  designation: string;
-  profileImage: string;
-  date: string; // ISO date, e.g. "2026-07-14"
-  checkIn: string; // "09:04 AM"
-  checkOut: string; // "06:12 PM"
-  totalHours: number;
-  overtimeHours: number;
-  breakHours: number;
-  lateMinutes: number;
-  earlyLeaveMinutes: number;
-  status: "PRESENT" | "PENDING";
-  approval?: "Pending" | "Approved" | "Rejected";  shift: string;
-  remarks?: string;
-  location?: string;
-  device?: string;
-  email:string;
-}
+  attendanceDocId: string;
+  date: string;
 
+  employee: {
+    _id: string;
+    name: string;
+    email: string;
+    designation: string;
+    imageUrl?: string;
+  };
+
+  checkIn: string;
+  checkOut?: string;
+
+  workingHours: number;
+  totalBreak: number;
+  overtime: number;
+  lateBy: number;
+
+  status: "PRESENT" | "PENDING" | "ABSENT";
+  approval?: "Pending" | "Approved" | "Rejected";
+
+  location?: string;
+  mode?: string;
+  remarks?: string;
+  breaks?: unknown[];
+  isOnBreak?: boolean;
+}
 export interface AttendanceFilters {
   search: string;
   startDate: string | null;

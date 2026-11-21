@@ -172,9 +172,14 @@ export default function AllOrders() {
       }
       setSuccessMessage("Order updated successfully!");
       setSuccessModalOpen(true);
-    } catch (error: unknown) {
-      console.error("Error updating order:", error);
-      toast.error("Failed to update order.");
+    } catch (error: any) {
+ console.error("Update order failed:", error);
+  console.log("API response:", error.response?.data);
+  console.log("Status:", error.response?.status);
+
+  toast.error(
+    error.response?.data?.message || "Failed to update order."
+  );
     }
   };
 
@@ -975,11 +980,40 @@ export default function AllOrders() {
                 </div>
                 <div className="form-control">
                   <label className="label"><span className="label-text">Order Date</span></label>
-                  <input type="date" className="input input-bordered w-full" value={orderToEdit.orderDate ? new Date(orderToEdit.orderDate).toLocaleDateString("en-GB") : ""} onChange={(e) => setOrderToEdit({...orderToEdit, orderDate: e.target.value})} />
+                  {/* <input type="date" className="input input-bordered w-full" value={orderToEdit.orderDate ? new Date(orderToEdit.orderDate).toLocaleDateString("en-GB") : ""} onChange={(e) => setOrderToEdit({...orderToEdit, orderDate: e.target.value})} /> */}
+                  <input
+  type="date"
+  className="input input-bordered w-full"
+  value={
+    orderToEdit.orderDate
+      ? new Date(orderToEdit.orderDate).toISOString().split("T")[0]
+      : ""
+  }
+  onChange={(e) =>
+    setOrderToEdit({
+      ...orderToEdit,
+      orderDate: e.target.value,
+    })
+  }
+/>
                 </div>
                 <div className="form-control">
                   <label className="label"><span className="label-text">Delivery Date</span></label>
-                  <input type="date" className="input input-bordered w-full" value={orderToEdit.deliveryDate ? new Date(orderToEdit.deliveryDate).toLocaleDateString("en-GB") : ""} onChange={(e) => setOrderToEdit({...orderToEdit, deliveryDate: e.target.value})} />
+                  <input
+  type="date"
+  className="input input-bordered w-full"
+  value={
+    orderToEdit.deliveryDate
+      ? new Date(orderToEdit.deliveryDate).toISOString().split("T")[0]
+      : ""
+  }
+  onChange={(e) =>
+    setOrderToEdit({
+      ...orderToEdit,
+      deliveryDate: e.target.value,
+    })
+  }
+/>
                 </div>
                 <div className="form-control">
                   <label className="label"><span className="label-text">Order Status</span></label>

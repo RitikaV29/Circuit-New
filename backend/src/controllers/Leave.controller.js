@@ -181,16 +181,16 @@ exports.applyLeave = async (req, res) => {
     }
 
     // 4. Dispatch Email
-    try {
-      const emailHtml = `
-        <h3>New Leave Request</h3>
-        <p><b>${name || userId}</b> has requested ${type} leave.</p>
-        <p>Please log in to the Circuit ERP dashboard to approve or reject this request.</p>
-      `;
-      await sendEmailNotification("manager@company.com", "Action Required: Leave Request Pending", emailHtml);
-    } catch (notifierErr) {
-      logger.error("Failed to send external notifications", { error: notifierErr.message });
-    }
+    // try {
+    //   const emailHtml = `
+    //     <h3>New Leave Request</h3>
+    //     <p><b>${name || userId}</b> has requested ${type} leave.</p>
+    //     <p>Please log in to the Circuit ERP dashboard to approve or reject this request.</p>
+    //   `;
+    //   await sendEmailNotification("manager@company.com", "Action Required: Leave Request Pending", emailHtml);
+    // } catch (notifierErr) {
+    //   logger.error("Failed to send external notifications", { error: notifierErr.message });
+    // }
 
 
     res.status(201).json({

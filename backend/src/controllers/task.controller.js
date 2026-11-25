@@ -127,24 +127,24 @@ console.log("User:", req.user);
     }
 
     // 4. Dispatch Email
-    try {
-      if (populatedTask.assignedTo && populatedTask.assignedTo.length > 0) {
-        for (const user of populatedTask.assignedTo) {
-          if (user.email) {
-            const emailHtml = `
-              <h3>New Task Assigned</h3>
-              <p>Hello <b>${user.name}</b>,</p>
-              <p>You have been assigned a new task: <b>${task.title}</b></p>
-              <p><b>Priority:</b> ${priority || "Normal"}<br/><b>Due Date:</b> ${dueDate ? new Date(dueDate).toDateString() : "N/A"}</p>
-              <p>Please log in to your dashboard to view the details.</p>
-            `;
-            await sendEmailNotification(user.email, `New Task Assigned: ${task.title}`, emailHtml);
-          }
-        }
-      }
-    } catch (notifierErr) {
-      console.error("Failed to send external notifications:", notifierErr.message);
-    }
+    // try {
+    //   if (populatedTask.assignedTo && populatedTask.assignedTo.length > 0) {
+    //     for (const user of populatedTask.assignedTo) {
+    //       if (user.email) {
+    //         const emailHtml = `
+    //           <h3>New Task Assigned</h3>
+    //           <p>Hello <b>${user.name}</b>,</p>
+    //           <p>You have been assigned a new task: <b>${task.title}</b></p>
+    //           <p><b>Priority:</b> ${priority || "Normal"}<br/><b>Due Date:</b> ${dueDate ? new Date(dueDate).toDateString() : "N/A"}</p>
+    //           <p>Please log in to your dashboard to view the details.</p>
+    //         `;
+    //         await sendEmailNotification(user.email, `New Task Assigned: ${task.title}`, emailHtml);
+    //       }
+    //     }
+    //   }
+    // } catch (notifierErr) {
+    //   console.error("Failed to send external notifications:", notifierErr.message);
+    // }
 
     res.status(201).json({
       success: true,

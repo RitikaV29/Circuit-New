@@ -48,26 +48,30 @@ const formatTime = (dateTime?: string | null) => {
 
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
               <div className="flex items-center gap-3">
-                {/* <img src={record.profileImage} alt={record.employeeName} className="w-12 h-12 rounded-full object-cover" /> */}
-                {record.profileImage ? (
-  <img
-    src={record.profileImage}
-    alt={record.employeeName}
-    className="w-12 h-12 rounded-full object-cover"
-  />
-) : (
-  <div className="w-12 h-12 rounded-full bg-base-300 flex items-center justify-center font-semibold">
-    {record.employeeName?.charAt(0).toUpperCase()}
+  {record.employee?.imageUrl ? (
+    <img
+      src={record.employee.imageUrl}
+      alt={record.employee.name || "Employee"}
+      className="w-12 h-12 rounded-full object-cover"
+    />
+  ) : (
+    <div className="w-12 h-12 rounded-full bg-base-300 flex items-center justify-center font-semibold">
+      {record.employee?.name?.charAt(0).toUpperCase() || "?"}
+    </div>
+  )}
+
+  <div>
+    <p className="font-semibold">
+      {record.employee?.name || "Unknown Employee"}
+    </p>
+
+    <p className="text-xs text-base-content/60">
+      {record.employee?.designation || "--"} · {record.department || "--"}
+    </p>
   </div>
-)}
-                <div>
-                  <p className="font-semibold">{record.employeeName}</p>
-                  <p className="text-xs text-base-content/60">
-                    {record.designation} · {record.department}
-                  </p>
-                </div>
-                <AttendanceStatusBadge status={record.status} />
-              </div>
+
+  <AttendanceStatusBadge status={record.status} />
+</div>
 
               <div>
                 <p className="text-sm font-semibold mb-2">
@@ -85,14 +89,12 @@ const formatTime = (dateTime?: string | null) => {
                   </div>
                   <div className="rounded-xl bg-base-200 p-3">
                     <p className="text-[11px] text-base-content/50">Check Out</p>
-                    <p className="font-semibold"><p className="font-semibold">
-   {formatTime(record.checkOut)}
-</p></p>
+                    <p className="font-semibold">  {formatTime(record.checkOut)}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 text-center">
+              {/* <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-xl border border-base-300 p-3">
                   <Clock className="w-4 h-4 mx-auto mb-1 text-primary" />
                   <p className="text-sm font-semibold">  {record.workingHours ?? 0}h</p>
@@ -108,8 +110,32 @@ const formatTime = (dateTime?: string | null) => {
                   <p className="text-sm font-semibold">   {record.overtime ?? 0}h</p>
                   <p className="text-[10px] text-base-content/50">Overtime</p>
                 </div>
-              </div>
+              </div> */}
+<div className="grid grid-cols-3 gap-3 text-center">
+  <div className="rounded-xl border border-base-300 p-3">
+    <Clock className="w-4 h-4 mx-auto mb-1 text-primary" />
+    <p className="text-sm font-semibold">
+      {record.totalHours ?? "00:00"}
+    </p>
+    <p className="text-[10px] text-base-content/50">Working</p>
+  </div>
 
+  <div className="rounded-xl border border-base-300 p-3">
+    <Coffee className="w-4 h-4 mx-auto mb-1 text-warning" />
+    <p className="text-sm font-semibold">
+      {record.breakHours ?? "00:00"}
+    </p>
+    <p className="text-[10px] text-base-content/50">Break</p>
+  </div>
+
+  <div className="rounded-xl border border-base-300 p-3">
+    <Timer className="w-4 h-4 mx-auto mb-1 text-success" />
+    <p className="text-sm font-semibold">
+      {record.overtimeHours ?? 0}h
+    </p>
+    <p className="text-[10px] text-base-content/50">Overtime</p>
+  </div>
+</div>
               {(record.location || record.device) && (
                 <div className="space-y-2">
                   {record.location && (

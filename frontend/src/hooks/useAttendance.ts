@@ -42,17 +42,27 @@ export function useMyStats(params: { employeeId: string, startDate?: string, end
   });
 }
 
+// export function useAdminDashboardStats() {
+//   const { auth } = useAuth();
+//   const slug = auth?.slug || "";
+//   return useQuery({
+//     queryKey: ["dashboard", "admin", slug],
+//     queryFn: () => getAdminDashboard(slug),
+//     enabled: !!slug,
+//     select: (data) => data.data.kpis, // Assuming the stats are in the `data` property of the response
+//   });
+// }
 export function useAdminDashboardStats() {
   const { auth } = useAuth();
   const slug = auth?.slug || "";
+
   return useQuery({
     queryKey: ["dashboard", "admin", slug],
     queryFn: () => getAdminDashboard(slug),
     enabled: !!slug,
-    select: (data) => data.data, // Assuming the stats are in the `data` property of the response
+    select: (response) => response.data.data.kpis,
   });
 }
-
 // There is no deleteAttendanceRecord in attendanceService.ts
 // export function useDeleteAttendance() {
 //   const queryClient = useQueryClient();

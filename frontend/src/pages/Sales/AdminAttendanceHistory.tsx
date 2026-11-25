@@ -1,11 +1,7 @@
 import { useState } from "react";
 import {
   Download,
-  FileSpreadsheet,
-  FileText,
-  Printer,
-  Plus,
-  Upload,
+
   Users,
   UserCheck,
   UserX,
@@ -43,6 +39,10 @@ export default function AdminAttendanceHistory() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / pageSize)) : 1;
   // Flatten the nested records array from the API response
 
+
+console.log("FINAL STATS:", stats);
+
+console.log("STATS LOADING:", statsLoading);
     const records: Attendance[] =
   data?.data?.data ?? [];
   const allSelected = records.length > 0 && records.every((r) => selectedIds.has(r._id));
@@ -91,7 +91,8 @@ export default function AdminAttendanceHistory() {
     });
     setSelectedIds(new Set());
   }
-
+console.log("ADMIN ATTENDANCE STATS:", stats);
+console.log("STATS LOADING:", statsLoading);
   return (
     <div className="min-h-screen bg-base-200/40 pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -128,8 +129,8 @@ export default function AdminAttendanceHistory() {
           loading={statsLoading}
           cards={[
             { key: "total", label: "Total Employees", value: stats?.totalEmployees ?? 0, icon: Users, accent: "primary" },
-            { key: "present", label: "Present Today", value: stats?.presentToday ?? 0, icon: UserCheck, accent: "success" },
-            { key: "absent", label: "Absent Today", value: stats?.absentToday ?? 0, icon: UserX, accent: "error" },
+            { key: "present", label: "Present Today", value: stats?.totalPresent ?? 0, icon: UserCheck, accent: "success" },
+            { key: "absent", label: "Absent Today", value: stats?.totalAbsent ?? 0, icon: UserX, accent: "error" },
             { key: "late", label: "Late Employees", value: stats?.lateEmployees ?? 0, icon: Clock3, accent: "warning" },
             { key: "leave", label: "On Leave", value: stats?.onLeave ?? 0, icon: Plane, accent: "info" },
             { key: "avg", label: "Avg. Working Hours", value: `${stats?.avgWorkingHours ?? 0}h`, icon: TrendingUp, accent: "primary" },

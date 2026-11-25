@@ -283,7 +283,7 @@ const downloadSalarySlipPDF = asyncHandler(async (req, res) => {
   const user = req.user;
 
   const payroll = await Payroll.findOne({ _id: payrollId, organization: orgId })
-    .populate('employee', 'name designation employeeId')
+    .populate('employee', 'name designation employeeId pan ')
     .populate('organization', 'companyName logoUrl')
     .lean();
 
@@ -333,23 +333,61 @@ const downloadSalarySlipPDF = asyncHandler(async (req, res) => {
   };
 
   // Earnings
+  // doc.fontSize(11).font('Helvetica-Bold').text('Earnings', itemX, tableTop);
+  // doc.moveDown(0.5);
+  // let currentY = doc.y;
+  // drawLine(currentY);
+  // currentY += 15;
+  // drawRow(currentY, 'Basic Salary', slip.basicSalary);
+  // currentY += 20;
+  // drawRow(currentY, 'Allowances', slip.allowances);
+  // currentY += 20;
+  // drawRow(currentY, 'Bonus', slip.bonus);
+  // currentY += 20;
+  // drawLine(currentY);
+  // currentY += 10;
+  // const grossSalary = slip.basicSalary + slip.allowances + slip.bonus;
+  // doc.font('Helvetica-Bold').text('Gross Earnings', descriptionX, currentY);
+  // doc.text(`₹ ${grossSalary.toLocaleString()}`, amountX, currentY, { align: 'right' });
+  // currentY += 25;
+
+  // Earnings
   doc.fontSize(11).font('Helvetica-Bold').text('Earnings', itemX, tableTop);
+
   doc.moveDown(0.5);
   let currentY = doc.y;
+
   drawLine(currentY);
   currentY += 15;
-  drawRow(currentY, 'Basic Salary', slip.basicSalary);
+
+  const basicSalary = Number(payroll.earnings?.basic) || 0;
+  const customEarnings = payroll.customEarnings || [];
+
+  let grossSalary = basicSalary;
+
+  drawRow(currentY, 'Basic Salary', basicSalary);
   currentY += 20;
-  drawRow(currentY, 'Allowances', slip.allowances);
-  currentY += 20;
-  drawRow(currentY, 'Bonus', slip.bonus);
-  currentY += 20;
+
+  customEarnings.forEach((earning) => {
+    const amount = Number(earning.amount) || 0;
+
+    if (amount > 0) {
+      drawRow(currentY, earning.label, amount);
+      grossSalary += amount;
+      currentY += 20;
+    }
+  });
+
   drawLine(currentY);
   currentY += 10;
-  const grossSalary = slip.basicSalary + slip.allowances + slip.bonus;
+
   doc.font('Helvetica-Bold').text('Gross Earnings', descriptionX, currentY);
-  doc.text(`₹ ${grossSalary.toLocaleString()}`, amountX, currentY, { align: 'right' });
+  doc.text(`₹ ${grossSalary.toLocaleString('en-IN')}`, amountX, currentY, {
+    align: 'right',
+  });
+
   currentY += 25;
+
 
   // Deductions
   doc.fontSize(11).font('Helvetica-Bold').text('Deductions', itemX, currentY);

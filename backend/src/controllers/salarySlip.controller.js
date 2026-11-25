@@ -9,24 +9,91 @@ const PDFDocument = require('pdfkit');
  * @param {object} payroll - The Mongoose payroll document.
  * @returns {object} A formatted salary slip.
  */
+// const formatSalarySlip = (payroll) => {
+//   if (!payroll) return null;
+
+//   return {
+//     _id: payroll._id,
+//     employeeName: payroll.employee?.name || 'N/A',
+//     designation: payroll.employee?.designation || 'Employee',
+//     month: new Date(payroll.year, payroll.month - 1).toLocaleString('default', { month: 'long' }),
+//     year: payroll.year,
+//     basicSalary: payroll.basicSalary,
+//     allowances: payroll.allowances,
+//     bonus: payroll.bonus,
+//     deductions: payroll.deductions,
+//     netSalary: payroll.netSalary,
+//     status: payroll.status,
+//     paidAt: payroll.paidAt ? new Date(payroll.paidAt).toLocaleDateString('en-IN') : 'N/A',
+//     organizationName: payroll.organization?.companyName || 'Your Company',
+//     organizationLogo: payroll.organization?.logoUrl || null, // Assuming logo URL is stored in Organization model
+//   };
+// };
+
+
+
 const formatSalarySlip = (payroll) => {
   if (!payroll) return null;
+
+  const earnings = payroll.earnings || {};
+  const deductions = payroll.deductions || {};
+
+  const basicSalary = Number(earnings.basic) || 0;
+
+  const totalEarnings =
+    basicSalary +
+    (Number(earnings.da) || 0) +
+    (Number(earnings.hra) || 0) +
+    (Number(earnings.specialAllowance) || 0) +
+    (Number(earnings.bonus) || 0) +
+    (Number(earnings.extraActivities) || 0) +
+    (payroll.customEarnings || []).reduce(
+      (sum, item) => sum + (Number(item.amount) || 0),
+      0
+    );
+
+  const totalDeductions =
+    (Number(deductions.epfEmployee) || 0) +
+    (Number(deductions.professionalTax) || 0) +
+    (Number(deductions.tds) || 0) +
+    (Number(deductions.otherDeductions) || 0) +
+    (payroll.customDeductions || []).reduce(
+      (sum, item) => sum + (Number(item.amount) || 0),
+      0
+    );
 
   return {
     _id: payroll._id,
     employeeName: payroll.employee?.name || 'N/A',
     designation: payroll.employee?.designation || 'Employee',
-    month: new Date(payroll.year, payroll.month - 1).toLocaleString('default', { month: 'long' }),
+
+    month: new Date(
+      payroll.year,
+      payroll.month - 1
+    ).toLocaleString('default', { month: 'long' }),
+
     year: payroll.year,
-    basicSalary: payroll.basicSalary,
-    allowances: payroll.allowances,
-    bonus: payroll.bonus,
-    deductions: payroll.deductions,
-    netSalary: payroll.netSalary,
+
+    basicSalary,
+    allowances: totalEarnings - basicSalary,
+    bonus: Number(earnings.bonus) || 0,
+    deductions: totalDeductions,
+
+    netSalary: Number(payroll.netSalary) || 0,
+
+    grossSalary: Number(payroll.grossSalary) || totalEarnings,
+
     status: payroll.status,
-    paidAt: payroll.paidAt ? new Date(payroll.paidAt).toLocaleDateString('en-IN') : 'N/A',
-    organizationName: payroll.organization?.companyName || 'Your Company',
-    organizationLogo: payroll.organization?.logoUrl || null, // Assuming logo URL is stored in Organization model
+
+    paidAt: payroll.paidAt
+      ? new Date(payroll.paidAt).toLocaleDateString('en-IN')
+      : 'N/A',
+
+    organizationName:
+      payroll.organization?.companyName || 'Your Company',
+
+    organizationLogo:
+      payroll.organization?.logoUrl || null,
   };
 };
 
@@ -114,38 +181,46 @@ const downloadSalarySlipPDF = asyncHandler(async (req, res) => {
     doc.strokeColor("#aaaaaa").lineWidth(0.5).moveTo(itemX, y).lineTo(550, y).stroke();
   };
 
+  
+
   // Earnings
   doc.fontSize(11).font('Helvetica-Bold').text('Earnings', itemX, tableTop);
+
   doc.moveDown(0.5);
   let currentY = doc.y;
+
   drawLine(currentY);
   currentY += 15;
-  // drawRow(currentY, 'Basic Salary', slip.basicSalary);
-  // currentY += 20;
-  // drawRow(currentY, 'Allowances', slip.allowances);
-  // currentY += 20;
-  // drawRow(currentY, 'Bonus', slip.bonus);
-  // currentY += 20;
-  drawRow(currentY, 'Basic Salary', payroll.earnings.basic);
 
-currentY += 20;
-drawRow(currentY, 'Dearness Allowance', payroll.earnings.da);
+  const basicSalary = Number(payroll.earnings?.basic) || 0;
 
-currentY += 20;
-drawRow(currentY, 'HRA', payroll.earnings.hra);
+  const customEarnings = payroll.customEarnings || [];
 
-currentY += 20;
-drawRow(currentY, 'Special Allowance', payroll.earnings.specialAllowance);
+  let grossSalary = basicSalary;
+
+  // Basic Salary
+  drawRow(currentY, 'Basic Salary', basicSalary);
+  currentY += 20;
+
+  // Only user-added custom earnings
+  customEarnings.forEach((earning) => {
+    const amount = Number(earning.amount) || 0;
+
+    if (amount > 0) {
+      drawRow(currentY, earning.label, amount);
+      grossSalary += amount;
+      currentY += 20;
+    }
+  });
+
   drawLine(currentY);
   currentY += 10;
-  // const grossSalary = slip.basicSalary + slip.allowances + slip.bonus;
-  const grossSalary =
-  payroll.earnings.basic +
-  payroll.earnings.da +
-  payroll.earnings.hra +
-  payroll.earnings.specialAllowance;
+
   doc.font('Helvetica-Bold').text('Gross Earnings', descriptionX, currentY);
-  doc.text(`₹ ${grossSalary.toLocaleString()}`, amountX, currentY, { align: 'right' });
+  doc.text(`₹ ${grossSalary.toLocaleString('en-IN')}`, amountX, currentY, {
+    align: 'right',
+  });
+
   currentY += 25;
 
   // Deductions
@@ -160,8 +235,8 @@ drawRow(currentY, 'Special Allowance', payroll.earnings.specialAllowance);
 currentY += 20;
 drawRow(currentY, 'Professional Tax', payroll.deductions.professionalTax);
 
-currentY += 20;
-drawRow(currentY, 'TDS', payroll.deductions.tds);
+// currentY += 20;
+// drawRow(currentY, 'TDS', payroll.deductions.tds);
   currentY += 20;
   drawLine(currentY);
   currentY += 10;

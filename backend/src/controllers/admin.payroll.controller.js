@@ -696,26 +696,37 @@ const downloadSalarySlip = asyncHandler(async (req, res) => {
     // ================= TABLE HEADER =================
     doc.font("Helvetica-Bold").fontSize(11);
 
-    drawRow(doc.y, "Earnings", "Amount", "Deductions", "Amount");
+const headerY = doc.y;
 
-    drawLine(doc.y + 15);
+doc.text("Earnings", 60, headerY);
+doc.text("Amount", 200, headerY, { width: 100, align: "right" });
+
+doc.text("Deductions", 320, headerY);
+doc.text("Amount", 450, headerY, { width: 100, align: "right" });
+
+drawLine(headerY + 15);
+
+    const formatINR = (num) => {
+  const amount = Number(num);
+
+  if (!Number.isFinite(amount)) return "₹ 0";
+
+  return "₹ " + new Intl.NumberFormat("en-IN").format(amount);
+};
+    // drawLine(doc.y + 15);
 
     let y = doc.y + 25;
 
     const earnings = [
       ["Basic", slip.earnings?.basic],
-      ["HRA", slip.earnings?.hra],
-      ["DA", slip.earnings?.da],
-      ["Special Allowance", slip.earnings?.specialAllowance],
-      ["Bonus", slip.earnings?.bonus],
+      
     ];
     (slip.customEarnings || []).forEach(item => earnings.push([item.label, item.amount]));
 
     const deductions = [
       ["EPF", slip.deductions?.epfEmployee],
       ["Professional Tax", slip.deductions?.professionalTax],
-      ["TDS", slip.deductions?.tds],
-      ["Other", slip.deductions?.otherDeductions],
+
     ];
     (slip.customDeductions || []).forEach(item => deductions.push([item.label, item.amount]));
 
@@ -735,11 +746,14 @@ const downloadSalarySlip = asyncHandler(async (req, res) => {
     y += 10;
 
     const totalDeduction =
-      (slip.deductions?.epfEmployee || 0) +
-      (slip.deductions?.professionalTax || 0) +
-      (slip.deductions?.tds || 0) +
-      (slip.deductions?.otherDeductions || 0) +
-      (slip.customDeductions || []).reduce((sum, d) => sum + d.amount, 0);
+  Number(slip.deductions?.epfEmployee || 0) +
+  Number(slip.deductions?.professionalTax || 0) +
+  Number(slip.deductions?.tds || 0) +
+  Number(slip.deductions?.otherDeductions || 0) +
+  (slip.customDeductions || []).reduce(
+    (sum, d) => sum + (Number(d.amount) || 0),
+    0
+  );
 
     doc.font("Helvetica-Bold");
 

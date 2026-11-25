@@ -77,7 +77,7 @@ export default function AllOrders() {
   const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
 
   // Data Fetching
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, refetch,isFetching } = useQuery({
     queryKey: ["orders", auth.slug],
     queryFn: () => getOrders(auth.slug || "default-tenant"),
   });
@@ -382,6 +382,7 @@ export default function AllOrders() {
           },
         ]}
       >
+        
         <ImportExportActions
           moduleName="Orders"
           columns={orderColumns}
@@ -390,6 +391,12 @@ export default function AllOrders() {
           onImportSubmit={handleImportSubmit}
         />
       </PageHeader>
+      {isFetching && !isLoading && (
+  <div className="flex items-center gap-2 text-sm text-base-content/60 mb-3">
+    <span className="loading loading-spinner loading-xs"></span>
+    Refreshing data...
+  </div>
+)}
 
       {/* ── Alerts ── */}
       {overDueCount > 0 && (

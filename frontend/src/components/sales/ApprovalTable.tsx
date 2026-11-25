@@ -60,7 +60,7 @@ const ApprovalTable: React.FC<Props> = ({ records, onApprove, onReject, actionLo
                       </div>
                       <div>
                         <div className="font-bold text-sm">{record.employeeName}</div>
-                        <div className="text-xs opacity-50">{record.employeeId}</div>
+                       
                       </div>
                     </div>
                   </td>

@@ -15,9 +15,7 @@ import {
   MdFilterList,
   MdAdd,
   MdMoreVert,
-  MdDownload,
-  MdUpload,
-  MdRefresh,
+  
   MdViewList,
   MdViewKanban,
   MdClose,
@@ -27,8 +25,7 @@ import {
   MdWarning,
   MdSupportAgent,
   MdAssignmentInd,
-  MdTimeline,
-  MdNotes,
+ 
   MdAttachment,
   MdHistory,
   MdBarChart,
@@ -51,8 +48,7 @@ import {
   Cell,
   BarChart,
   Bar,
-  LineChart,
-  Line,
+ 
   XAxis,
   YAxis,
   CartesianGrid,
@@ -120,7 +116,7 @@ export default function AllCase() {
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
 
   // Data Fetching
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, refetch,isFetching } = useQuery({
     queryKey: ["cases", auth.slug],
     queryFn: () => getCases(auth.slug || "default-tenant"),
   });
@@ -755,7 +751,12 @@ const handleEditSubmit = async (e: React.FormEvent) => {
           onImportSubmit={handleImportSubmit}
         />
       </PageHeader>
-
+{isFetching && (
+  <div className="flex items-center gap-2 text-sm text-base-content/60 mb-3">
+    <span className="loading loading-spinner loading-xs"></span>
+    Refreshing data...
+  </div>
+)}
       {/* ── Summary Cards ── */}
       <StatsGrid
         columns={{ default: 2, sm: 4, md: 4, lg: 8 }}

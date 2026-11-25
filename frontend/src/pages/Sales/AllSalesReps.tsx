@@ -15,9 +15,7 @@ import {
   MdFilterList,
   MdAdd,
   MdMoreVert,
-  MdDownload,
-  MdUpload,
-  MdRefresh,
+  
   MdViewList,
   MdViewModule,
   MdBarChart,
@@ -30,7 +28,7 @@ import {
   MdAssignmentInd,
   MdEmail,
   MdPhone,
-  MdTimeline,
+ 
 } from "react-icons/md";
 import {
   BarChart,
@@ -44,8 +42,7 @@ import {
   PieChart,
   Pie,
   Cell,
-  LineChart,
-  Line
+ 
 } from "recharts";
 import { toast } from "react-toastify";
 import { useAuth } from "@/auth/useAuth";
@@ -98,7 +95,7 @@ export default function AllSalesReps() {
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
 
   // Data Fetching
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, refetch,isFetching } = useQuery({
     queryKey: ["salesReps", auth.slug],
     queryFn: () => getSalesReps(auth.slug || "default-tenant"),
   });
@@ -479,7 +476,12 @@ const stats = useMemo(() => {
           onImportSubmit={handleImportSubmit}
         />
       </PageHeader>
-
+{isFetching && !isLoading && (
+  <div className="flex items-center gap-2 text-sm text-base-content/60 mb-3">
+    <span className="loading loading-spinner loading-xs"></span>
+    Refreshing data...
+  </div>
+)}
       {/* ── Dashboard Stats ── */}
       <StatsGrid
         columns={{ default: 2, sm: 4, md: 4, lg: 8 }}

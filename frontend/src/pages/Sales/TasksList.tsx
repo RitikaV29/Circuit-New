@@ -15,8 +15,7 @@ import {
   MdSearch,
   MdFilterList,
   MdAdd,
-  MdDownload,
-  MdRefresh,
+  
   MdViewList,
   MdViewKanban,
   MdCalendarMonth,
@@ -35,7 +34,7 @@ import { getSalesReps } from "@/services/salesRepServices";
 import ImportExportActions from "@/components/import-export/ImportExportActions";
 import type { ColumnConfig } from "@/type/importExport.types";
 import { PageHeader, StatsGrid } from "@/components/common";
-import EditTaskModal from "@/components/task/EditTaskModel";
+
 import SalesEditTaskModal from "@/components/sales/SalesEditTaskModal";
 import { getAllAccounts } from "@/services/salesService";
 
@@ -111,7 +110,7 @@ const [filterAssignee, setFilterAssignee] = useState("All");
 const [deleteTaskModalOpen, setDeleteTaskModalOpen] = useState(false);
 const [taskToDelete, setTaskToDelete] = useState<SalesTask | null>(null);
   // Data Fetching
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, refetch,isFetching } = useQuery({
     queryKey: ["salesTasks", auth.slug],
     queryFn: () => getSalesTasks(auth.slug || "default-tenant"),
   });
@@ -636,6 +635,12 @@ const handleDelete = async () => {
         />
       </PageHeader>
 
+{isFetching && (
+  <div className="flex items-center gap-2 text-sm text-base-content/60 mb-3">
+    <span className="loading loading-spinner loading-xs"></span>
+    Refreshing data...
+  </div>
+)}
       {/* ── Stats Dashboard ── */}
       <StatsGrid
         columns={{ default: 2, sm: 4, md: 4, lg: 8 }}

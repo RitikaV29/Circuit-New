@@ -1,4 +1,4 @@
-import { useState } from "react";
+
 import {
   BarChart,
   Bar,
@@ -8,7 +8,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
+  
   ResponsiveContainer,
 } from "recharts";
 import { MdRefresh, MdBarChart, MdShare, MdSort, MdError } from "react-icons/md";

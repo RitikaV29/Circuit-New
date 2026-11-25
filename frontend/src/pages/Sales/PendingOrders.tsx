@@ -79,7 +79,7 @@ export default function PendingOrders() {
   const [filterDueToday, setFilterDueToday] = useState(false);
 
   // Data Fetching
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, refetch,isFetching } = useQuery({
     queryKey: ["orders", auth.slug],
     queryFn: () => getOrders(auth.slug || "default-tenant"),
   });
@@ -445,7 +445,12 @@ export default function PendingOrders() {
           onImportSubmit={handleImportSubmit}
         />
       </PageHeader>
-
+{isFetching && !isLoading && (
+  <div className="flex items-center gap-2 text-sm text-base-content/60 mb-3">
+    <span className="loading loading-spinner loading-xs"></span>
+    Refreshing data...
+  </div>
+)}
       {/* ── Active Alerts ── */}
       <div className="flex flex-col gap-2 mb-1">
         {stats.overdue > 0 && (

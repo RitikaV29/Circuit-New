@@ -15,8 +15,7 @@ import {
   MdAdd,
   MdMoreVert,
   MdFilterList,
-  MdDownload,
-  MdRefresh,
+
   MdPerson,
   MdEmail,
   MdPhone,
@@ -65,6 +64,7 @@ export default function ContactsDashboard() {
   const [selectedContact, setSelectedContact] = useState<any>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [rowSelection, setRowSelection] = useState({});
@@ -91,36 +91,70 @@ export default function ContactsDashboard() {
   if (!slug) {
     return null; // or a loading state
   }
+  // const fetchContacts = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await getAllContacts(slug);
+  //     setRawContacts(response.data.data);
+  //     // console.log("Fetched contacts:", response.data.data);
+  //     const mapped = response.data.data.map((c: any) => ({
+  //       id: c._id,
+
+  //       name: `${c.firstName ?? ""} ${c.lastName ?? ""}`.trim(),
+  //       designation: c.designation ?? "",
+  //       email: c.email ?? "",
+  //       phoneNumber: c.phone?.number ?? "",
+  //       company: c.company || "-",
+  //       leadSource: c.leadSource ?? "-",
+  //       city: c.address?.city ?? "",
+  //       status: c.status ?? "Active",
+  //       assignedRep: c.assignedRep?.name ?? "",
+  //       lastActivity: c.updatedAt ?? "",
+  //       createdDate: c.createdAt ?? "",
+  //     }));
+
+  //     setContacts(mapped);
+  //   } catch (err) {
+  //     console.error("Failed to fetch contacts:", err);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
   const fetchContacts = async () => {
-    try {
+  try {
+    if (contacts.length > 0) {
+      setIsRefreshing(true);
+    } else {
       setLoading(true);
-      const response = await getAllContacts(slug);
-      setRawContacts(response.data.data);
-      // console.log("Fetched contacts:", response.data.data);
-      const mapped = response.data.data.map((c: any) => ({
-        id: c._id,
-
-        name: `${c.firstName ?? ""} ${c.lastName ?? ""}`.trim(),
-        designation: c.designation ?? "",
-        email: c.email ?? "",
-        phoneNumber: c.phone?.number ?? "",
-        company: c.company || "-",
-        leadSource: c.leadSource ?? "-",
-        city: c.address?.city ?? "",
-        status: c.status ?? "Active",
-        assignedRep: c.assignedRep?.name ?? "",
-        lastActivity: c.updatedAt ?? "",
-        createdDate: c.createdAt ?? "",
-      }));
-
-      setContacts(mapped);
-    } catch (err) {
-      console.error("Failed to fetch contacts:", err);
-    } finally {
-      setLoading(false);
     }
-  };
 
+    const response = await getAllContacts(slug);
+    setRawContacts(response.data.data);
+
+    const mapped = response.data.data.map((c: any) => ({
+      id: c._id,
+      name: `${c.firstName ?? ""} ${c.lastName ?? ""}`.trim(),
+      designation: c.designation ?? "",
+      email: c.email ?? "",
+      phoneNumber: c.phone?.number ?? "",
+      company: c.company || "-",
+      leadSource: c.leadSource ?? "-",
+      city: c.address?.city ?? "",
+      status: c.status ?? "Active",
+      assignedRep: c.assignedRep?.name ?? "",
+      lastActivity: c.updatedAt ?? "",
+      createdDate: c.createdAt ?? "",
+    }));
+
+    setContacts(mapped);
+  } catch (err) {
+    console.error("Failed to fetch contacts:", err);
+  } finally {
+    setLoading(false);
+    setIsRefreshing(false);
+  }
+};
   const handleDelete = async (id: string) => {
     const result = await Swal.fire({
       title: "Are you sure?",
@@ -422,6 +456,12 @@ export default function ContactsDashboard() {
           },
         ]}
       />
+      {isRefreshing && (
+  <div className="flex items-center gap-2 text-sm text-base-content/60 mb-3">
+    <span className="loading loading-spinner loading-xs"></span>
+    Refreshing data...
+  </div>
+)}
 
       {/* ── Dashboard Stats ── */}
       <StatsGrid

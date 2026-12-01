@@ -39,7 +39,7 @@ const leadSchema = z.object({
   countryCode: z.string(),
   customCountryCode: z.string().optional(),
   phoneNumber: z.string().min(5, "Valid phone number is required"),
-  gender: z.string().optional(),
+  gender: z.string().min(1, "Gender is required"),
 
   // Company & Address
   companyName: z.string().min(1, "Company Name is required"),
@@ -520,19 +520,23 @@ const selectedOwnerName =
                     placeholder="john@company.com"
                   />
                 </FormRow>
-                <FormRow label="Gender">
-                  <select
-                    {...register("gender")}
-                    className="select select-bordered w-full"
-                  >
-                    <option disabled value="">
-                      -Select-
-                    </option>
-                    <option>Male</option>
-                    <option>Female</option>
-                    <option>Other</option>
-                  </select>
-                </FormRow>
+              <FormRow
+  label="Gender"
+  required
+  error={errors.gender?.message}
+>
+  <select
+    {...register("gender")}
+    className={`select select-bordered w-full ${
+      errors.gender ? "select-error" : ""
+    }`}
+  >
+    <option value="">-Select Gender-</option>
+    <option value="Male">Male</option>
+    <option value="Female">Female</option>
+    <option value="Other">Other</option>
+  </select>
+</FormRow>
               </div>
 
               <FormRow

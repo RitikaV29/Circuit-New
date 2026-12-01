@@ -380,11 +380,11 @@ export default function ContactsDashboard() {
                   <MdAssignmentInd size={16} /> Assign Rep
                 </a>
               </li>
-              <li>
+              {/* <li>
                 <a>
                   <MdEmail size={16} /> Send Email
                 </a>
-              </li>
+              </li> */}
               <div className="divider my-1"></div>
               <li>
                 <a

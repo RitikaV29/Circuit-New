@@ -329,8 +329,8 @@ export default function AllOrders() {
           <ul tabIndex={0} className="dropdown-content z-50 menu p-2 shadow bg-base-100 rounded-box w-44 border border-base-200">
             <li><a onClick={(e) => { e.stopPropagation(); setSelectedOrder(row.original); }}><MdViewList /> View Details</a></li>
             <li><a onClick={(e) => { e.stopPropagation(); setOrderToEdit(row.original); setEditModalOpen(true); }}><MdEdit /> Edit Order</a></li>
-            <li><a onClick={(e) => triggerSuccess("Invoice generated successfully!", e)}><MdReceipt /> Generate Invoice</a></li>
-            <li><a onClick={(e) => triggerSuccess("PDF downloaded successfully!", e)}><MdPictureAsPdf /> Download PDF</a></li>
+            {/* <li><a onClick={(e) => triggerSuccess("Invoice generated successfully!", e)}><MdReceipt /> Generate Invoice</a></li> */}
+            {/* <li><a onClick={(e) => triggerSuccess("PDF downloaded successfully!", e)}><MdPictureAsPdf /> Download PDF</a></li> */}
             <div className="divider my-1"></div>
             <li><a className="text-error" onClick={(e) => { e.stopPropagation(); initiateDelete(row.original.id); }}><MdDelete /> Delete Order</a></li>
           </ul>
@@ -613,8 +613,8 @@ export default function AllOrders() {
             <div className="flex flex-wrap gap-2 pb-6 border-b border-base-200">
               {selectedOrder?.orderStatus === 'Pending' && <button onClick={() => handleStatusChange(selectedOrder.id, "Approved")} className="btn btn-sm btn-success text-white">Approve Order</button>}
               {selectedOrder?.orderStatus === 'Approved' && <button onClick={() => handleStatusChange(selectedOrder.id, "Processing")} className="btn btn-sm btn-info text-white">Mark Processing</button>}
-              <button onClick={(e) => triggerSuccess("Invoice generated successfully!", e)} className="btn btn-sm btn-outline"><MdReceipt /> Generate Invoice</button>
-              <button onClick={(e) => { if (selectedOrder) handleSendEmail(e, selectedOrder.id); }} className="btn btn-sm btn-outline"><MdEmail /> Email Customer</button>
+              {/* <button onClick={(e) => triggerSuccess("Invoice generated successfully!", e)} className="btn btn-sm btn-outline"><MdReceipt /> Generate Invoice</button> */}
+              {/* <button onClick={(e) => { if (selectedOrder) handleSendEmail(e, selectedOrder.id); }} className="btn btn-sm btn-outline"><MdEmail /> Email Customer</button> */}
               <button onClick={(e) => { e.stopPropagation(); if (selectedOrder) { setOrderToEdit(selectedOrder); setEditModalOpen(true); } }} className="btn btn-sm btn-outline"><MdEdit /> Edit Order</button>
               <button className="btn btn-sm btn-outline btn-error ml-auto" onClick={(e) => { e.stopPropagation(); if(selectedOrder) initiateDelete(selectedOrder.id); }}><MdDelete /> Delete Order</button>
             </div>
@@ -1076,7 +1076,24 @@ export default function AllOrders() {
               </div>
               <div className="modal-action mt-6">
                 <button type="button" className="btn btn-ghost" onClick={() => setEditModalOpen(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Save Changes</button>
+                {/* <button type="submit" className="btn btn-primary">Save Changes</button> */}
+
+
+<button
+  type="submit"
+  className="btn btn-primary"
+  disabled={updateMutation.isPending}
+>
+  {updateMutation.isPending ? (
+    <>
+      <span className="loading loading-spinner loading-sm"></span>
+      Saving...
+    </>
+  ) : (
+    "Save Changes"
+  )}
+</button>
+
               </div>
             </form>
           )}

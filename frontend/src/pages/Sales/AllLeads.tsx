@@ -568,54 +568,68 @@ columnHelper.accessor("leadOwner", {
           </span>
         ),
       }),
-      columnHelper.display({
-        id: "actions",
-        header: "Actions",
-        cell: ({ row }) => (
-          <div
-            className="dropdown dropdown-end"
-            onClick={(e) => e.stopPropagation()}
+    columnHelper.display({
+  id: "actions",
+  header: "Actions",
+  cell: ({ row }) => (
+    <div
+      className="dropdown dropdown-end"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button
+        type="button"
+        tabIndex={0}
+        className="btn btn-ghost btn-xs btn-square"
+      >
+        <MdMoreVert size={18} />
+      </button>
+
+      <ul
+        tabIndex={0}
+        className="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-box w-40 border border-base-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedLead(row.original);
+            }}
           >
-            <button tabIndex={0} className="btn btn-ghost btn-xs btn-square">
-              <MdMoreVert size={18} />
-            </button>
-            <ul
-              tabIndex={0}
-              className="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-box w-40 border border-base-200"
-            >
-              <li>
-                <a onClick={() => setSelectedLead(row.original)}>
-                  <MdPerson size={16} /> View Details
-                </a>
-              </li>
-              <li>
-                <a
-  onClick={() => {
-    setSelectedLead(row.original);
-    setEditData(row.original);
-    setIsEditing(true);
-     startEditingLead(row.original);
-  }}
->
-  <MdEdit size={16} /> Edit Lead
-</a>
-              </li>
-              <div className="divider my-1"></div>
-              <li>
-                <a
-                  className="text-error hover:bg-error/10"
-                  onClick={() => {
-                    setSelectedLead(row.original);
-                    setDeleteModalOpen(true);
-                  }}
-                >
-                  <MdDelete size={16} /> Delete
-                </a>
-              </li>
-            </ul>
-          </div>
-        ),
-      }),
+            <MdPerson size={16} /> View Details
+          </button>
+        </li>
+
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedLead(row.original);
+              startEditingLead(row.original);
+            }}
+          >
+            <MdEdit size={16} /> Edit Lead
+          </button>
+        </li>
+
+        <div className="divider my-1"></div>
+
+        <li>
+          <button
+            type="button"
+            className="text-error hover:bg-error/10"
+            onClick={() => {
+              setSelectedLead(row.original);
+              setDeleteModalOpen(true);
+            }}
+          >
+            <MdDelete size={16} /> Delete
+          </button>
+        </li>
+      </ul>
+    </div>
+  ),
+}),
     ],
     [navigate],
   );
@@ -915,11 +929,24 @@ columnHelper.accessor("leadOwner", {
             </thead>
             <tbody>
               {table.getRowModel().rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="hover:bg-base-200/50 transition-colors cursor-pointer border-b border-base-200"
-                  onClick={() => setSelectedLead(row.original)}
-                >
+               <tr
+  key={row.id}
+  className="hover:bg-base-200/50 transition-colors cursor-pointer border-b border-base-200"
+  onClick={(e) => {
+    const target = e.target as HTMLElement;
+
+    if (
+      target.closest(".dropdown") ||
+      target.closest("button") ||
+      target.closest("input") ||
+      target.closest("a")
+    ) {
+      return;
+    }
+
+    setSelectedLead(row.original);
+  }}
+>
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="py-3">
                       {flexRender(
@@ -1075,52 +1102,62 @@ columnHelper.accessor("leadOwner", {
                   </li>
                 </ul>
               </div> */}
-              <div className={`dropdown dropdown-end ${isLeadMenuOpen ? "dropdown-open" : ""}`}>
+             
+
+<div
+  className="dropdown dropdown-end"
+  onClick={(e) => e.stopPropagation()}
+>
   <button
     type="button"
     className="btn btn-outline btn-sm btn-square bg-base-100"
-    onClick={() => setIsLeadMenuOpen((prev) => !prev)}
+    onClick={(e) => {
+      e.stopPropagation();
+      setIsLeadMenuOpen((prev) => !prev);
+    }}
   >
     <MdMoreVert size={18} />
   </button>
 
-  <ul className="dropdown-content z-50 menu p-2 shadow bg-base-100 rounded-box w-40 mt-1 border border-base-200">
-    <li>
-      <a
-        onClick={() => {
-          setIsLeadMenuOpen(false);
-          if (selectedLead) startEditingLead(selectedLead);
-        }}
-      >
-        Edit Lead
-      </a>
-    </li>
+  {isLeadMenuOpen && (
+    <ul className="dropdown-content z-[110] menu p-2 shadow bg-base-100 rounded-box w-40 mt-1 border border-base-200">
+      <li>
+        <a
+          onClick={() => {
+            setIsLeadMenuOpen(false);
+            if (selectedLead) startEditingLead(selectedLead);
+          }}
+        >
+          Edit Lead
+        </a>
+      </li>
 
-    <li>
-      <a
-        onClick={() => {
-          setIsLeadMenuOpen(false);
-          handleConvertToCustomer(selectedLead);
-        }}
-      >
-        Convert to Customer
-      </a>
-    </li>
+      <li>
+        <a
+          onClick={() => {
+            setIsLeadMenuOpen(false);
+            handleConvertToCustomer(selectedLead);
+          }}
+        >
+          Convert to Customer
+        </a>
+      </li>
 
-    <div className="divider my-1"></div>
+      <div className="divider my-1"></div>
 
-    <li>
-      <a
-        className="text-error"
-        onClick={() => {
-          setIsLeadMenuOpen(false);
-          setDeleteModalOpen(true);
-        }}
-      >
-        Delete Lead
-      </a>
-    </li>
-  </ul>
+      <li>
+        <a
+          className="text-error"
+          onClick={() => {
+            setIsLeadMenuOpen(false);
+            setDeleteModalOpen(true);
+          }}
+        >
+          Delete Lead
+        </a>
+      </li>
+    </ul>
+  )}
 </div>
             </div>
 

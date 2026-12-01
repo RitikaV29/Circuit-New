@@ -104,46 +104,50 @@ export default function AttendanceTable({
   //   setSelectedIds([]);
   // };
 
-  const handleBulkAction = async (status: "PRESENT" | "ABSENT") => {
+ 
+const handleBulkAction = async (status: "PRESENT" | "ABSENT") => {
   if (!auth?.slug) return;
 
   const selectedRecords = records.filter((r) =>
-    selectedIds.includes(r.id),
+    selectedIds.includes(r.id)
   );
 
-  console.log("Selected Records:", selectedRecords);
+  let successful = 0;
+  let failed = 0;
 
-  const results = await Promise.allSettled(
-    selectedRecords.map(async (rec) => {
-      try {
-        const response = await approveAttendance(auth.slug!, rec.attendanceDocId, {
+  for (const rec of selectedRecords) {
+    try {
+      await approveAttendance(
+        auth.slug,
+        rec.attendanceDocId,
+        {
           employeeId: rec.employeeId,
           status,
-        });
+        }
+      );
 
-        console.log(`Success: ${rec.employee}`, response);
-        return response;
-      } catch (error: any) {
-        console.error(`Failed: ${rec.employee}`, {
-          attendanceDocId: rec.attendanceDocId,
-          employeeId: rec.employeeId,
-          error: error.response?.data || error.message,
-        });
+      successful++;
+    } catch (error: any) {
+      failed++;
 
-        throw error;
-      }
-    }),
-  );
-
-  const failed = results.filter((r) => r.status === "rejected").length;
-  const successful = results.length - failed;
+      console.error("Bulk update failed:", {
+        employee: rec.employee,
+        attendanceDocId: rec.attendanceDocId,
+        employeeId: rec.employeeId,
+        error: error.response?.data || error.message,
+      });
+    }
+  }
 
   toast.info(`${successful} successful, ${failed} failed`);
 
-  if (successful > 0) onUpdate();
+  if (successful > 0) {
+    onUpdate();
+  }
 
   setSelectedIds([]);
 };
+
   return (
     <div className="bg-base-100  rounded-lg overflow-hidden text-sm scale-[0.98] ">
       <div className="overflow-x-auto rounded-lg">

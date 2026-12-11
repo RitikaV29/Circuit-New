@@ -224,7 +224,12 @@ if (
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Submitting form data:", formData);
+   
+     if (currentStep !== steps.length - 1) {
+    console.log("Blocked: Not on final step");
+    return;
+  }
+
     if (!validate()) return;
     setAdding(true);
     try {
@@ -727,7 +732,11 @@ if (
               {currentStep < steps.length - 1 ? (
                 <button
                   type="button"
-                  onClick={goNext}
+                   onClick={(e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    goNext();
+  }}
                   className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white btn-primary transition-all"
                 >
                   Continue →
@@ -736,6 +745,9 @@ if (
                 <button
                   type="submit"
                   disabled={adding}
+                  onClick={(e) => {
+                 e.stopPropagation();
+                  }}
                   className="px-6 py-2.5 rounded-xl text-sm font-semibold text-white btn-primary transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {adding ? "Registering..." : "Register Employee ✓"}

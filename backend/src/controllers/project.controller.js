@@ -267,15 +267,7 @@ if (participants !== undefined) {
 
   const seen = new Set();
   const updatedParticipants = [];
-console.log("Participants received:", participants);
 
-participants.forEach((p, index) => {
-  console.log(`Participant ${index}:`, {
-    user: p.user,
-    role: p.role,
-    responsibility: p.responsibility,
-  });
-});
   for (const p of participants) {
     const userId = p.user?._id || p.userId || p.user;
 
@@ -453,7 +445,7 @@ const getProjectById = async (req, res) => {
   orgId,
 }).select("participants").lean();
 
-console.log("RAW PARTICIPANTS:", rawProject?.participants);
+
 
     const project = await Project.findOne({
       _id: projectId,

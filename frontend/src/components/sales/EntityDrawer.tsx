@@ -22,6 +22,7 @@ export default function EntityDrawer({
   onClose,
   onSave,
 }: Props) {
+  const [isSaving, setIsSaving] = useState(false);
   const [form, setForm] = useState<any>({});
   const [editMode, setEditMode] = useState(mode === "edit");
   const isAccount = type === "account";
@@ -84,41 +85,12 @@ const fullName = isAccount
       [key]: value,
     }));
   };
-// const handleSave = async () => {
-//   try {
-//     const payload = isAccount
-//       ? {
-//           ...form,
-//           primaryContact: {
-//             ...form.primaryContact,
-//             phone: form.primaryContact?.phone,
-//           },
-//         }
-//       : {
-//           ...form,
-//           phone: {
-//             number: form?.phone?.number,
-//           },
-//         };
 
-//     const api = isAccount
-//       ? updateAccount
-//       : updateContact;
-
-//     const res = await api(slug, form._id, payload);
-
-//   onSave?.(res.data.data); // 👈 ye
-// setForm(res.data.data);  // 👈 ye bhi
-// setEditMode(false);
-//     // console.log("API Response", res.data);
-//     setEditMode(false);
-//   } catch (err) {
-//     console.error(err);
-//   }
-// };
 
 const handleSave = async () => {
+  if(isSaving) return;
   try {
+    setIsSaving(true);
     const payload = isAccount
       ? {
           ...form,
@@ -170,6 +142,8 @@ const handleSave = async () => {
     toast.error(
       err.response?.data?.message || "Failed to update. Please try again."
     );
+  }finally {
+    setIsSaving(false);
   }
 };
 
@@ -281,11 +255,19 @@ return (
           </button>
 
           <button
-            className="btn btn-sm btn-primary"
-            onClick={handleSave}
-          >
-            Save
-          </button>
+  className="btn btn-sm btn-primary"
+  onClick={handleSave}
+  disabled={isSaving}
+>
+  {isSaving ? (
+    <>
+      <span className="loading loading-spinner loading-xs"></span>
+      Saving...
+    </>
+  ) : (
+    "Save"
+  )}
+</button>
         </div>
       )}
 
@@ -300,6 +282,7 @@ function FieldEdit({fieldKey, label, value, editable, onChange,owners=[] }: any)
   label === "Updated At";
   const isPhoneField =
   fieldKey === "phone.number" ||
+  fieldKey === "primaryContact.phone.number" ||
   fieldKey === "altPhoneNumber";
 // const isOwnerField =
 //   fieldKey === "accountOwner.name" ||

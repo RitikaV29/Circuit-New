@@ -369,22 +369,43 @@ console.log("Sales Reps:", salesReps);
     );
   }
 };
-const startEditingLead = (lead: Lead) => {
+// const startEditingLead = (lead: Lead) => {
+//   setEditData({
+//     ...lead,
+
+//     leadSource: lead.leadSource || "Website",
+//     customLeadSource: lead.customLeadSource || "",
+
+//     industry: lead.industry || "IT",
+//     customIndustry: lead.customIndustry || "",
+
+//     countryCode: lead.countryCode || "+91",
+//     customCountryCode: lead.customCountryCode || "",
+
+//     country: lead.country || "India",
+//     customCountry: lead.customCountry || "",
+
+//     leadOwner:
+//       typeof lead.leadOwner === "object"
+//         ? lead.leadOwner._id
+//         : lead.leadOwner,
+//   });
+
+//   setIsEditing(true);
+// };
+  const startEditingLead = (lead: Lead) => {
+  setSelectedLead(lead);
+
   setEditData({
     ...lead,
-
     leadSource: lead.leadSource || "Website",
     customLeadSource: lead.customLeadSource || "",
-
     industry: lead.industry || "IT",
     customIndustry: lead.customIndustry || "",
-
     countryCode: lead.countryCode || "+91",
     customCountryCode: lead.customCountryCode || "",
-
     country: lead.country || "India",
     customCountry: lead.customCountry || "",
-
     leadOwner:
       typeof lead.leadOwner === "object"
         ? lead.leadOwner._id
@@ -393,7 +414,9 @@ const startEditingLead = (lead: Lead) => {
 
   setIsEditing(true);
 };
-  const handleConvertToCustomer = async (leadToConvert: Lead | null) => {
+
+
+const handleConvertToCustomer = async (leadToConvert: Lead | null) => {
     if (!leadToConvert?._id) return;
     try {
       const data = await convertLeadToCustomer(slug || ""  ,leadToConvert._id );
@@ -1121,7 +1144,7 @@ columnHelper.accessor("leadOwner", {
 
   {isLeadMenuOpen && (
     <ul className="dropdown-content z-[110] menu p-2 shadow bg-base-100 rounded-box w-40 mt-1 border border-base-200">
-      <li>
+      {/* <li>
         <a
           onClick={() => {
             setIsLeadMenuOpen(false);
@@ -1130,8 +1153,40 @@ columnHelper.accessor("leadOwner", {
         >
           Edit Lead
         </a>
-      </li>
+      </li> */}
+<li>
+  <button
+    type="button"
+    onClick={(e) => {
+      e.preventDefault();
+      e.stopPropagation();
 
+      if (selectedLead) {
+        setEditData({
+          ...selectedLead,
+          leadSource: selectedLead.leadSource || "Website",
+          customLeadSource: selectedLead.customLeadSource || "",
+          industry: selectedLead.industry || "IT",
+          customIndustry: selectedLead.customIndustry || "",
+          countryCode: selectedLead.countryCode || "+91",
+          customCountryCode: selectedLead.customCountryCode || "",
+          country: selectedLead.country || "India",
+          customCountry: selectedLead.customCountry || "",
+          leadOwner:
+            typeof selectedLead.leadOwner === "object"
+              ? selectedLead.leadOwner._id
+              : selectedLead.leadOwner,
+        });
+
+        setIsEditing(true);
+      }
+
+      setIsLeadMenuOpen(false);
+    }}
+  >
+    <MdEdit size={16} /> Edit Lead
+  </button>
+</li>
       <li>
         <a
           onClick={() => {
@@ -1499,7 +1554,7 @@ columnHelper.accessor("leadOwner", {
           {isEditing ? (
             <input
               type="tel"
-              maxLength={15}
+              maxLength={10}
               inputMode="numeric"
               className="input input-bordered input-sm w-full"
               value={editData.phoneNumber || ""}

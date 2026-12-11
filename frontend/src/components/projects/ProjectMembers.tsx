@@ -3,6 +3,7 @@ import { useAuth } from "@/auth/useAuth";
 import { toast } from "react-toastify";
 import { updateProject } from "@/services/projectServices";
 import { getMembers } from "@/services/memberService";
+import Swal from "sweetalert2";
 
 interface Props {
   project: any;
@@ -59,8 +60,23 @@ export default function ProjectMembers({ project, onUpdateProject }: Props) {
 
       // Map participants to just the IDs and roles for the backend update
     
+// let updatedParticipants = participants.map((p: any) => ({
+//   user: p.user?._id || p.user,
+//   role: p.role,
+//   customRole: p.role === "Other" ? p.customRole || "" : "",
+//   responsibility: p.responsibility,
+//   customResponsibility:
+//     p.responsibility === "Other"
+//       ? p.customResponsibility || ""
+//       : "",
+// }));
+console.log("FULL PARTICIPANTS:", participants);
+
+participants.forEach((p: any, index: number) => {
+  console.log(`Participant ${index} original:`, p);
+});
 let updatedParticipants = participants.map((p: any) => ({
-  user: p.user?._id || p.user,
+  user: p.user?._id || p.user || p.userId,
   role: p.role,
   customRole: p.role === "Other" ? p.customRole || "" : "",
   responsibility: p.responsibility,
@@ -69,11 +85,15 @@ let updatedParticipants = participants.map((p: any) => ({
       ? p.customResponsibility || ""
       : "",
 }));
+console.log("Updated Participants:", updatedParticipants);
 
       if (isAdding) {
         updatedParticipants.push(newParticipant);
       } else if (userIdToRemove) {
-        updatedParticipants = updatedParticipants.filter((p: any) => p.user !== userIdToRemove);
+        // updatedParticipants = updatedParticipants.filter((p: any) => p.user !== userIdToRemove);
+        updatedParticipants = updatedParticipants.filter(
+  (p: any) => String(p.user) !== String(userIdToRemove)
+);
       }
 
       const payload = {
@@ -101,9 +121,13 @@ let updatedParticipants = participants.map((p: any) => ({
             { ...newParticipant, user: addedUser || { _id: newParticipant.user, name: "New User" } },
           ];
         } else if (userIdToRemove) {
+          // updatedProjectData.participants = participants.filter(
+          //   (p: any) => (p.user?._id || p.user) !== userIdToRemove
+          // );
           updatedProjectData.participants = participants.filter(
-            (p: any) => (p.user?._id || p.user) !== userIdToRemove
-          );
+  (p: any) =>
+    String(p.user?._id || p.user) !== String(userIdToRemove)
+);
         }
         onUpdateProject(updatedProjectData);
       }
@@ -147,11 +171,28 @@ const handleAddMember = () => {
 };
 
 
+  // const handleRemoveMember = (userId: string) => {
+  //   if (confirm("Are you sure you want to remove this member from the project?")) {
+  //     handleSaveParticipant(false, userId);
+  //   }
+  // };
   const handleRemoveMember = (userId: string) => {
-    if (confirm("Are you sure you want to remove this member from the project?")) {
+  Swal.fire({
+    title: "Remove Member?",
+    text: "Are you sure you want to remove this member from the project?",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonText: "Yes, Remove",
+    cancelButtonText: "Cancel",
+    reverseButtons: true,
+    confirmButtonColor: "#e11d48",
+    cancelButtonColor: "#6b7280",
+  }).then((result) => {
+    if (result.isConfirmed) {
       handleSaveParticipant(false, userId);
     }
-  };
+  });
+};
 
   return (
     <div className="bg-white/70 border border-base-300 rounded-lg p-5">

@@ -86,9 +86,10 @@ useEffect(() => {
   const [priority, setPriority] = useState<Priority>("medium");
   const [tags, setTags] = useState<Tag[]>([]);
   const [attachments, setAttachments] = useState<File[]>([]);
-  const [checklist, setChecklist] = useState<
-    { id: string; text: string; completed: boolean }[]
-  >([]);
+  // const [checklist, setChecklist] = useState<
+  //   { id: string; text: string; completed: boolean }[]
+  // >([]);
+ const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
   const [creating, setCreating] = useState(false);
 
   const [selectedProject, setSelectedProject] = useState(projectId || "");
@@ -163,12 +164,20 @@ useEffect(() => {
       const formData = new FormData();
 
   
-      const cleanedSubtasks = checklist
-  .filter((item) => (item.text || "").trim() !== "")
+  //     const cleanedSubtasks = checklist
+  // .filter((item) => (item.text || "").trim() !== "")
+  // .map((item) => ({
+  //   title: item.text || "",
+  //   completed: item.completed,
+  // }));
+  const cleanedSubtasks = checklist
+  .filter((item) => item.title.trim() !== "")
   .map((item) => ({
-    title: item.text || "",
+    title: item.title.trim(),
     completed: item.completed,
   }));
+
+
       const cleanedTags = tags.map((t) => t.label);
 
       formData.append("tag", JSON.stringify(cleanedTags));

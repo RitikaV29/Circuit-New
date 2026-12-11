@@ -40,13 +40,24 @@ console.log("User:", req.user);
         parsedTags = req.body.tag;
       }
     }
-    if (req.body.subtasks) {
-      if (typeof req.body.subtasks === "string") {
-        parsedSubtasks = JSON.parse(req.body.subtasks);
-      } else {
-        parsedSubtasks = req.body.subtasks;
-      }
-    }
+    // if (req.body.subtasks) {
+    //   if (typeof req.body.subtasks === "string") {
+    //     parsedSubtasks = JSON.parse(req.body.subtasks);
+    //   } else {
+    //     parsedSubtasks = req.body.subtasks;
+    //   }
+    // }
+    // let parsedSubtasks = [];
+
+if (req.body.subtasks) {
+  if (Array.isArray(req.body.subtasks)) {
+    parsedSubtasks = req.body.subtasks.flatMap((item) => {
+      return typeof item === "string" ? JSON.parse(item) : item;
+    });
+  } else if (typeof req.body.subtasks === "string") {
+    parsedSubtasks = JSON.parse(req.body.subtasks);
+  }
+}
     const files = req.files || [];
 
     // Upload attachments to Cloudinary
@@ -79,7 +90,9 @@ console.log("User:", req.user);
         message: "Title is required",
       });
     }
-
+console.log("Original subtasks:", req.body.subtasks);
+console.log("Parsed subtasks:", parsedSubtasks);
+console.log("Is array:", Array.isArray(parsedSubtasks));
     const task = new Task({
       organization: orgId,
       projectId,

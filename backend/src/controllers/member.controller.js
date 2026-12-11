@@ -5,7 +5,7 @@ const Activity = require('../models/Activity');
 const inviteService = require("../services/invite.service");
 const { getIO } = require("../services/socket.service.js");
 const logger = require("../common/libs/logger");
-
+const Project = require("../models/Project.model");
 // Safe Chalk Import (Handles ESM/CJS mismatch or missing package)
 let chalk;
 try {
@@ -576,6 +576,17 @@ exports.deleteEmployee = async (req, res) => {
         message: "User not found"
       });
     }
+       await Project.updateMany(
+      {
+        orgId: organization,
+        "participants.user": userId
+      },
+      {
+        $pull: {
+          participants: { user: userId }
+        }
+      }
+    );
     logger.info("Employee deleted", {
       userId,
       email: user.email

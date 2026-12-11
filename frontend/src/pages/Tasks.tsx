@@ -62,6 +62,7 @@ console.log("Current User ID:", currentUserId);
       const res = await API.get(`/tasks/${auth.slug}/getTasks`);
       if (res.data.success) {
         setTasks(res.data.data);
+        console.log("Fetched tasks:", res.data.data);
       }
     } catch (error) {
       console.error("Fetch tasks error:", error);

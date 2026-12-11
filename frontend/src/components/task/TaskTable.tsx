@@ -19,7 +19,7 @@ function TaskTable({ tasks, onOpenTask, onEditTask, onDeleteTask }: Props) {
   const isEmployee = role === "employee";
 const currentUserId = auth?.user?.userId;
 
-const canEditRole = ["admin", "manager", "owner"].includes(role || "");
+const canEditRole = ["admin", "manager", "owner","employee"].includes(role || "");
 
 const canEditTask = (task: Task) => {
   if (canEditRole) return true;

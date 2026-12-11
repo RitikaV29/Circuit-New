@@ -119,20 +119,33 @@ const EmployeeAttendance = () => {
                   minute: "2-digit",
                 });
 
-            let mappedStatus: AttendanceStatus = "pending";
-            const backendStatus = (record.status || "").toUpperCase();
-            if (
-              backendStatus === "PRESENT" ||
-              backendStatus === "HALF_DAY"
-            ) {
-              mappedStatus = "approved";
-            } else if (
-              backendStatus === "REJECTED" ||
-              backendStatus === "ABSENT"
-            ) {
-              mappedStatus = "rejected";
-            } // PENDING is the default
+            // let mappedStatus: AttendanceStatus = "pending";
+            // const backendStatus = (record.status || "").toUpperCase();
+            // if (
+            //   backendStatus === "PRESENT" ||
+            //   backendStatus === "HALF_DAY"
+            // ) {
+            //   mappedStatus = "approved";
+            // } else if (
+            //   backendStatus === "REJECTED" ||
+            //   backendStatus === "ABSENT"
+            // ) {
+            //   mappedStatus = "rejected";
+            // } 
+let mappedStatus: AttendanceStatus = "pending";
 
+const backendStatus = (record.status || "").toUpperCase();
+
+if (
+  backendStatus === "PRESENT" ||
+  backendStatus === "HALF_DAY"
+) {
+  mappedStatus = "approved";
+} else if (backendStatus === "ABSENT") {
+  mappedStatus = "absent";
+} else if (backendStatus === "REJECTED") {
+  mappedStatus = "rejected";
+}
             const employeeObj =
               typeof record.employee === "object" && record.employee !== null
                 ? record.employee

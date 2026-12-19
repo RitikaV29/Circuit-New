@@ -12,6 +12,10 @@ export const useImportExport = (moduleName: string, columns: ColumnConfig[]) => 
   const [isExporting, setIsExporting] = useState(false);
 
   const triggerExport = (data: any[], format: 'csv' | 'xlsx' | 'pdf', selectedColumnKeys: string[]) => {
+    console.log("Selected Columns:", selectedColumnKeys);
+  console.log("First Order:", data[0]);
+  console.log("First Order Items:", data[0]?.items);
+
     setIsExporting(true);
     try {
       const exportCols = columns.filter(c => selectedColumnKeys.includes(c.key));

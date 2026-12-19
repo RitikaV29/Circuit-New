@@ -105,7 +105,7 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
 
   const [productToEdit, setProductToEdit] = useState<Product | null>(null); // For Edit Modal
 
-  // const [refreshFlag ,setRefreshFlag] = useState(0);
+  const [refreshFlag ,setRefreshFlag] = useState(0);
   const [softwareCategory, setSoftwareCategory] = useState("");
 
   // Success Modal State
@@ -123,7 +123,7 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
   const { auth } = useAuth();
   const slug = auth.slug || "default-tenant";
 
-  const { products, fetchProducts, loading, error, setProducts } =
+  const { products, fetchProducts, loading, error, setProducts, refreshProducts } =
     useProducts();
   // const filteredProducts = useMemo(() => {
   //   return products.filter(
@@ -199,7 +199,10 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
     rowSelection,
     setProducts,
     setRowSelection,
-    newStatus 
+    newStatus,
+    setBulkStatusModalOpen,
+    setBulkCategoryModalOpen,
+    setBulkDeleteModalOpen,
   });
 
   const { handleEditSubmit } = useProductEdit({
@@ -215,6 +218,8 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
   const { handleImportSubmit } = importProductSubmit({
     slug: auth.slug,
     createProduct,
+    setRefreshFlag,
+  refreshProducts,
   });
 
   const { handleStockUpdate } = useStockUpdateProduct({
@@ -671,9 +676,9 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
             >
               Assign Category
             </button>
-            <button className="btn btn-xs btn-outline bg-base-100">
+            {/* <button className="btn btn-xs btn-outline bg-base-100">
               Export Selected
-            </button>
+            </button> */}
             <button
               onClick={() => setBulkDeleteModalOpen(true)}
               className="btn btn-xs btn-error btn-outline"

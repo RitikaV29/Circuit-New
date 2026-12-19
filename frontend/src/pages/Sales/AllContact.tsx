@@ -53,6 +53,7 @@ export default function ContactsDashboard() {
   const navigate = useNavigate();
 
   // State
+  const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState("All");
   const [sourceFilter, setSourceFilter] = useState("All");
@@ -187,40 +188,64 @@ export default function ContactsDashboard() {
     setDrawerOpen(true);
   };
 
-  const handleBulkDelete = async () => {
-    const selectedIds = table
-      .getSelectedRowModel()
-      .rows.map((row) => row.original.id);
+  // const handleBulkDelete = async () => {
+  //   const selectedIds = table
+  //     .getSelectedRowModel()
+  //     .rows.map((row) => row.original.id);
 
-    if (selectedIds.length === 0) return;
+  //   if (selectedIds.length === 0) return;
 
-    const result = await Swal.fire({
-      title: "Delete selected contacts?",
-      text: `You are deleting ${selectedIds.length} contacts`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
-      confirmButtonText: "Yes, delete all!",
-    });
+  //   const result = await Swal.fire({
+  //     title: "Delete selected contacts?",
+  //     text: `You are deleting ${selectedIds.length} contacts`,
+  //     icon: "warning",
+  //     showCancelButton: true,
+  //     confirmButtonColor: "#d33",
+  //     cancelButtonColor: "#3085d6",
+  //     confirmButtonText: "Yes, delete all!",
+  //   });
 
-    if (!result.isConfirmed) return;
+  //   if (!result.isConfirmed) return;
 
-    try {
-      // Option A: loop delete (safe if no bulk API)
-      await Promise.all(selectedIds.map((id) => deleteContact(slug, id)));
+  //   try {
+  //     // Option A: loop delete (safe if no bulk API)
+  //     await Promise.all(selectedIds.map((id) => deleteContact(slug, id)));
 
-      setContacts((prev) => prev.filter((c) => !selectedIds.includes(c.id)));
+  //     setContacts((prev) => prev.filter((c) => !selectedIds.includes(c.id)));
 
-      setRowSelection({}); // clear selection
+  //     setRowSelection({}); // clear selection
 
-      toast.success("Contacts deleted successfully");
-    } catch (err) {
-      console.error(err);
-      toast.error("Bulk delete failed");
-    }
-  };
+  //     toast.success("Contacts deleted successfully");
+  //   } catch (err) {
+  //     console.error(err);
+  //     toast.error("Bulk delete failed");
+  //   }
+  // };
   // Stats Calculation
+  
+  const handleBulkDelete = async () => {
+  const selectedIds = table
+    .getSelectedRowModel()
+    .rows.map((row) => row.original.id);
+
+  if (selectedIds.length === 0) return;
+
+  try {
+    await Promise.all(selectedIds.map((id) => deleteContact(slug, id)));
+
+    setContacts((prev) =>
+      prev.filter((c) => !selectedIds.includes(c.id))
+    );
+
+    setRowSelection({});
+    setBulkDeleteModalOpen(false);
+
+    toast.success("Contacts deleted successfully");
+  } catch (err) {
+    console.error(err);
+    toast.error("Bulk delete failed");
+  }
+};
   const stats = useMemo(() => {
     return {
       total: contacts.length,
@@ -593,15 +618,15 @@ export default function ContactsDashboard() {
             {Object.keys(rowSelection).length} contacts selected
           </span>
           <div className="flex gap-2">
-            <button className="btn btn-xs btn-primary">Assign Owner</button>
+            {/* <button className="btn btn-xs btn-primary">Assign Owner</button>
             <button className="btn btn-xs btn-outline bg-base-100">
               Update Status
             </button>
             <button className="btn btn-xs btn-outline bg-base-100">
               Send Email
-            </button>
+            </button> */}
             <button
-              onClick={handleBulkDelete}
+              onClick={() => setBulkDeleteModalOpen(true)}
               className="btn btn-xs btn-error text-white"
             >
               Delete
@@ -747,6 +772,39 @@ export default function ContactsDashboard() {
           setDrawerOpen(false);
         }}
       />
+    
+    <dialog className={`modal ${bulkDeleteModalOpen ? "modal-open" : ""}`}>
+  <div className="modal-box">
+    <h3 className="font-bold text-lg text-error">
+      Confirm Bulk Delete
+    </h3>
+
+    <p className="py-4 text-base-content/80">
+      Are you sure you want to delete{" "}
+      <strong>
+        {table.getSelectedRowModel().rows.length} selected contacts
+      </strong>
+      ? This action cannot be undone.
+    </p>
+
+    <div className="modal-action">
+      <button
+        className="btn btn-ghost"
+        onClick={() => setBulkDeleteModalOpen(false)}
+      >
+        Cancel
+      </button>
+
+      <button
+        className="btn btn-error text-white"
+        onClick={handleBulkDelete}
+      >
+        Delete
+      </button>
     </div>
+  </div>
+</dialog>
+    </div>
+    
   );
 }

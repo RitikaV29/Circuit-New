@@ -40,18 +40,36 @@ import ImportExportActions from "@/components/import-export/ImportExportActions"
 import type { ColumnConfig } from "@/type/importExport.types";
 import { PageHeader, StatsGrid } from "@/components/common";
 
+// const orderColumns: ColumnConfig[] = [
+//   { key: "orderNumber", label: "Order Number", required: true, type: "string" },
+//   { key: "customerName", label: "Customer Name", required: true, type: "string" },
+//   { key: "salesRep", label: "Sales Rep", type: "string" },
+//   { key: "orderDate", label: "Order Date", type: "date" },
+//   { key: "deliveryDate", label: "Delivery Date", type: "date" },
+//   { key: "orderValue", label: "Order Value", type: "number" },
+//   { key: "paymentStatus", label: "Payment Status", type: "string" },
+//   { key: "orderStatus", label: "Order Status", type: "string" },
+//   { key: "priority", label: "Priority", type: "string" },
+// ];
 const orderColumns: ColumnConfig[] = [
   { key: "orderNumber", label: "Order Number", required: true, type: "string" },
   { key: "customerName", label: "Customer Name", required: true, type: "string" },
+  { key: "productName", label: "Product Name", required: true, type: "string" },
+  { key: "quantity", label: "Quantity", required: true, type: "number" },
+  { key: "unitPrice", label: "Unit Price", type: "number" },
   { key: "salesRep", label: "Sales Rep", type: "string" },
   { key: "orderDate", label: "Order Date", type: "date" },
-  { key: "deliveryDate", label: "Delivery Date", type: "date" },
-  { key: "orderValue", label: "Order Value", type: "number" },
   { key: "paymentStatus", label: "Payment Status", type: "string" },
   { key: "orderStatus", label: "Order Status", type: "string" },
   { key: "priority", label: "Priority", type: "string" },
+  { key: "productCode", label: "Product Code", type: "string" },
+{ key: "productType", label: "Product Type", type: "string" },
+{ key: "sku", label: "SKU", type: "string" },
+{ key: "discountPct", label: "Discount %", type: "number" },
+{ key: "taxPct", label: "Tax %", type: "number" },
+{ key: "lineSubtotal", label: "Line Subtotal", type: "number" },
+{ key: "lineTotal", label: "Line Total", type: "number" },
 ];
-
 export default function AllOrders() {
   const navigate = useNavigate();
   const { auth } = useAuth();
@@ -145,11 +163,31 @@ export default function AllOrders() {
     }
   };
 
-  const handleImportSubmit = async (validRows: any[]) => {
-    await Promise.all(validRows.map(row => createOrder(auth.slug || "default-tenant", row as Partial<Order>)));
-    queryClient.invalidateQueries({ queryKey: ["orders"] });
-  };
+  // const handleImportSubmit = async (validRows: any[]) => {
+  //   await Promise.all(validRows.map(row => createOrder(auth.slug || "default-tenant", row as Partial<Order>)));
+  //   queryClient.invalidateQueries({ queryKey: ["orders"] });
+  // };
+const handleImportSubmit = async (validRows: any[]) => {
+  try {
+    console.log("Import rows:", validRows);
 
+    await Promise.all(
+      validRows.map(row =>
+        createOrder(auth.slug || "default-tenant", row as Partial<Order>)
+      )
+    );
+
+    await queryClient.invalidateQueries({
+      queryKey: ["orders", auth.slug],
+    });
+
+  } catch (error: any) {
+    console.error("Import API Error:", error);
+    console.log("Backend response:", error.response?.data);
+    console.log("Status:", error.response?.status);
+    throw error;
+  }
+};
   const handleStatusChange = async (orderId: string, newStatus: Order["orderStatus"]) => {
     try {
       await updateMutation.mutateAsync({ id: orderId, payload: { orderStatus: newStatus } });

@@ -344,19 +344,19 @@ useEffect(() => {
   }, [orderId, auth.slug, reset, customers, accountsData]);
 
   /* ── Handlers ── */
-  const handleCustomerChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const cid = e.target.value;
-    setValue("customerId", cid);
-    const customer = customers.find(c => c.id === cid);
-    if (customer) {
-      setValue("contactPerson", customer.contact);
-      setValue("phone", customer.phone);
-      setValue("email", customer.email);
-      setValue("billingAddress", customer.billing);
-      if (wSameAsBilling) setValue("shippingAddress", customer.billing);
-      else setValue("shippingAddress", customer.shipping);
-    }
-  };
+  // const handleCustomerChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+  //   const cid = e.target.value;
+  //   setValue("customerId", cid);
+  //   const customer = customers.find(c => c.id === cid);
+  //   if (customer) {
+  //     setValue("contactPerson", customer.contact);
+  //     setValue("phone", customer.phone);
+  //     setValue("email", customer.email);
+  //     setValue("billingAddress", customer.billing);
+  //     if (wSameAsBilling) setValue("shippingAddress", customer.billing);
+  //     else setValue("shippingAddress", customer.shipping);
+  //   }
+  // };
 
 //   const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectElement>) => {
 //     const pid = e.target.value;
@@ -376,6 +376,33 @@ useEffect(() => {
 //     }
 //   };
 
+const handleCustomerChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const cid = e.target.value;
+
+  setValue("customerId", cid);
+
+  const customer = customers.find(c => c.id === cid);
+
+  if (customer) {
+    setValue("contactPerson", customer.contact || "");
+    setValue("phone", customer.phone || "");
+    setValue("email", customer.email || "");
+    setValue("billingAddress", customer.billing || "");
+
+    setValue(
+      "shippingAddress",
+      wSameAsBilling ? customer.billing || "" : customer.shipping || ""
+    );
+  } else {
+    // Clear all customer details when customer is unselected
+    setValue("contactPerson", "");
+    setValue("phone", "");
+    setValue("email", "");
+    setValue("billingAddress", "");
+    setValue("shippingAddress", "");
+    setValue("sameAsBilling", true);
+  }
+};
 
 const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectElement>) => {
   const pid = e.target.value;
@@ -667,26 +694,31 @@ const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectEleme
                   {/* <button type="button" onClick={() => (document.getElementById('add_customer_modal') as HTMLDialogElement).showModal()} className="btn btn-outline btn-square"><MdAdd size={18} /></button> */}
                 </div>
               </FormRow>
+              {!isCustomerSelected && (
+  <p className="text-sm text-warning mt-2">
+    Please select a customer first to view customer details.
+  </p>
+)}
               
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="form-control">
                   <label className="label text-xs font-semibold text-base-content/60">Contact Person</label>
-                  <input disabled={isCustomerSelected} {...register("contactPerson")} className="input input-sm input-bordered bg-base-200" readOnly />
+                  <input disabled={!isCustomerSelected} {...register("contactPerson")} className="input input-sm input-bordered bg-base-200" readOnly />
                 </div>
                 <div className="form-control">
                   <label className="label text-xs font-semibold text-base-content/60">Phone</label>
-                  <input disabled={isCustomerSelected} {...register("phone")} className="input input-sm input-bordered bg-base-200" readOnly />
+                  <input disabled={!isCustomerSelected} {...register("phone")} className="input input-sm input-bordered bg-base-200" readOnly />
                 </div>
                 <div className="form-control">
                   <label className="label text-xs font-semibold text-base-content/60">Email</label>
-                  <input disabled={isCustomerSelected} {...register("email")} className="input input-sm input-bordered bg-base-200" readOnly />
+                  <input disabled={!isCustomerSelected} {...register("email")} className="input input-sm input-bordered bg-base-200" readOnly />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
                 <div>
                   <label className="label font-medium">Billing Address *</label>
-                  <textarea disabled={isCustomerSelected} {...register("billingAddress")} className={`textarea textarea-bordered w-full ${errors.billingAddress ? 'textarea-error' : ''}`} rows={3}></textarea>
+                  <textarea readOnly disabled={!isCustomerSelected} {...register("billingAddress")} className={`textarea textarea-bordered w-full  ${errors.billingAddress ? 'textarea-error' : ''}`} rows={3}></textarea>
                   {errors.billingAddress && <p className="text-xs text-error mt-1">{errors.billingAddress.message}</p>}
                 </div>
                 <div>
@@ -697,7 +729,7 @@ const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectEleme
                       <input type="checkbox" {...register("sameAsBilling")} className="checkbox checkbox-xs checkbox-primary" />
                     </label>
                   </div>
-                  <textarea {...register("shippingAddress")} disabled={wSameAsBilling} className={`textarea textarea-bordered w-full ${errors.shippingAddress ? 'textarea-error' : ''}`} rows={3}></textarea>
+                  <textarea readOnly disabled={!isCustomerSelected || watch("sameAsBilling")} {...register("shippingAddress")} className={`textarea textarea-bordered w-full ${errors.shippingAddress ? 'textarea-error' : ''}`} rows={3}></textarea>
                   {errors.shippingAddress && <p className="text-xs text-error mt-1">{errors.shippingAddress.message}</p>}
                 </div>
               </div>

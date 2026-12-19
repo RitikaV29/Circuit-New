@@ -16,6 +16,9 @@ interface UseProductBulkActionsProps {
 
   newStatus: ProductStatus;
   setNewStatus: React.Dispatch<React.SetStateAction<ProductStatus>>;
+  setBulkStatusModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setBulkCategoryModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setBulkDeleteModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export const useProductBulkActions = ({
@@ -25,6 +28,9 @@ export const useProductBulkActions = ({
   setProducts,
   setRowSelection,
   newStatus,
+  setBulkStatusModalOpen,
+  setBulkCategoryModalOpen,
+  setBulkDeleteModalOpen,
 }: UseProductBulkActionsProps) => {
 
   const [category, setCategory] = useState("");
@@ -54,7 +60,7 @@ export const useProductBulkActions = ({
       );
 
       setRowSelection({});
-
+       setBulkDeleteModalOpen(false);
       toast.success(`${selected.length} products deleted.`);
     } catch (err) {
       console.error(err);
@@ -93,6 +99,7 @@ export const useProductBulkActions = ({
         );
   
         setRowSelection({});
+        setBulkStatusModalOpen(false);
   
         toast.success("Status updated successfully.");
       } catch (err) {
@@ -102,6 +109,7 @@ export const useProductBulkActions = ({
     }, [
       newStatus,
       slug,
+      setBulkStatusModalOpen,
       rowSelection,
       filteredProducts,
       setProducts,
@@ -142,7 +150,7 @@ export const useProductBulkActions = ({
          );
    
          setRowSelection({});
-   
+         setBulkCategoryModalOpen(false);
          toast.success("Category updated successfully.");
        } catch (err) {
          console.error(err);

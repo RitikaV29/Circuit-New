@@ -1048,14 +1048,45 @@ useEffect(() => {
                 <option value="Public">Public</option>
               </select>
 
-              <label className="text-xs text-base-content/60 uppercase font-semibold block mb-1 mt-3">Tags (Hold Ctrl)</label>
-              <select {...register("tags")} multiple className="select select-bordered w-full h-24 text-sm">
-                <option value="Hot Lead">Hot Lead</option>
-                <option value="VIP Client">VIP Client</option>
-                <option value="Renewal">Renewal</option>
-                <option value="Upsell">Upsell</option>
-                <option value="Payment Pending">Payment Pending</option>
-              </select>
+              <label className="text-xs text-base-content/60 uppercase font-semibold block mb-2">
+  Tags
+</label>
+
+<div className="flex flex-wrap gap-2">
+  {[
+    "Hot Lead",
+    "VIP Client",
+    "Renewal",
+    "Upsell",
+    "Payment Pending",
+  ].map((tag) => {
+    const selectedTags = watch("tags") || [];
+    const isSelected = selectedTags.includes(tag);
+
+    return (
+      <button
+        key={tag}
+        type="button"
+        onClick={() => {
+          const updatedTags = isSelected
+            ? selectedTags.filter((item) => item !== tag)
+            : [...selectedTags, tag];
+
+          setValue("tags", updatedTags, {
+            shouldValidate: true,
+          });
+        }}
+        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+          isSelected
+            ? "bg-primary text-primary-content border-primary"
+            : "bg-base-200 text-base-content border-base-300 hover:border-primary hover:text-primary"
+        }`}
+      >
+        {tag}
+      </button>
+    );
+  })}
+</div>
             </div>
 
             <div className="mt-6 pt-4 border-t border-base-200">

@@ -480,7 +480,7 @@ console.log(data?.data);
 
   const handleBulkDelete = async () => {
     const selected = getSelectedTasks();
-    if (window.confirm(`Are you sure you want to delete ${selected.length} selected tasks?`)) {
+   
       try {
         await Promise.all(selected.map(t => deleteMutation.mutateAsync(t.id)));
         setBulkDeleteModalOpen(false);
@@ -490,7 +490,7 @@ console.log(data?.data);
       } catch (error) {
         toast.error("Failed to delete some tasks.");
       }
-    }
+    
   };
 
   const handleEditSubmit = async (e: React.FormEvent) => {

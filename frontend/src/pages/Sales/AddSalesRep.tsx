@@ -99,7 +99,7 @@ const [territoryInput, setTerritoryInput] = useState("");
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [managerSearch, setManagerSearch] = useState("");
-   const [owners, setOwners] = useState([]);
+   const [owners, setOwners] = useState<any[]>([]);
   // File Upload States
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [profileImage, setProfileImage] = useState<File | null>(null);
@@ -158,7 +158,7 @@ const addTerritory = () => {
        };
    
        fetchOwners();
-     }, []);
+     }, [auth?.slug]);
      
   // Generate ID on mount or load data if edit mode
   useEffect(() => {
@@ -175,9 +175,29 @@ const addTerritory = () => {
             //   salesTerritory: data.territory,
             //   employmentStatus: data.status,
             // });
-            reset({
+//             reset({
+//   ...data,
+//   team: Array.isArray(data.team) ? data.team : [],
+//   salesTerritory: Array.isArray(data.salesTerritory)
+//     ? data.salesTerritory
+//     : Array.isArray(data.territory)
+//       ? data.territory
+//       : data.territory
+//         ? [data.territory]
+//         : [],
+//   employmentStatus: data.status ?? data.employmentStatus ?? "Active",
+// });
+
+reset({
   ...data,
+
+  memberId:
+    typeof data.memberId === "object"
+      ? data.memberId?._id || ""
+      : data.memberId || "",
+
   team: Array.isArray(data.team) ? data.team : [],
+
   salesTerritory: Array.isArray(data.salesTerritory)
     ? data.salesTerritory
     : Array.isArray(data.territory)
@@ -185,7 +205,11 @@ const addTerritory = () => {
       : data.territory
         ? [data.territory]
         : [],
-  employmentStatus: data.status ?? data.employmentStatus ?? "Active",
+
+  employmentStatus:
+    data.status ?? data.employmentStatus ?? "Active",
+
+  salesTargetEnabled: data.salesTargetEnabled ?? false,
 });
             if (data.avatarUrl) {
               setImagePreview(data.avatarUrl);
@@ -302,15 +326,15 @@ const addTerritory = () => {
           { label: `${isEditMode ? "Edit" : "Add"} Representative`, active: true },
         ]}
         cancel
-        actions={[
-          {
-            label: "Duplicate",
-            icon: <MdContentCopy size={16} />,
-            variant: "outline",
-          },
-        ]}
+        // actions={[
+        //   {
+        //     label: "Duplicate",
+        //     icon: <MdContentCopy size={16} />,
+        //     variant: "outline",
+        //   },
+        // ]}
       >
-        <button
+        {/* <button
           type="button"
           onClick={() =>
             (
@@ -322,7 +346,7 @@ const addTerritory = () => {
           className="btn btn-outline btn-sm bg-base-100"
         >
           Assign Customers
-        </button>
+        </button> */}
       </PageHeader>
 
       <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -831,9 +855,20 @@ const addTerritory = () => {
             </div>
 
             <div className="mt-6 pt-4 border-t border-base-200 space-y-2">
-              <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full shadow-sm">
-                {isSubmitting ? <span className="loading loading-spinner loading-sm"></span> : <><MdSave /> Save Representative</>}
-              </button>
+             <button
+  type="submit"
+  disabled={isSubmitting}
+  className="btn btn-primary w-full shadow-sm"
+>
+  {isSubmitting ? (
+    <span className="loading loading-spinner loading-sm"></span>
+  ) : (
+    <>
+      <MdSave />
+      {isEditMode ? "Update Representative" : "Save Representative"}
+    </>
+  )}
+</button>
               <button type="button" onClick={() => reset()} className="btn btn-outline w-full shadow-sm">
                 Reset Form
               </button>

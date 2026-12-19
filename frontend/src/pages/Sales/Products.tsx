@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+
 import { MdSave, MdContentCopy, MdAttachment, MdDelete, MdAdd, MdCheckCircle, MdInfoOutline } from "react-icons/md";
 import { toast } from "react-toastify";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -396,7 +395,7 @@ export default function NewProduct() {
             <FormRow label="Keywords" error={errors.keywords?.message}>
               <input {...register("keywords")} className="input input-bordered width-full" placeholder="Comma separated keywords" />
             </FormRow>
-            <FormRow label="Tags">
+            {/* <FormRow label="Tags">
               <select {...register("tags")} multiple className="select select-bordered width-full height-[96px]">
                 <option value="SaaS">SaaS</option>
                 <option value="CRM">CRM</option>
@@ -405,7 +404,23 @@ export default function NewProduct() {
                 <option value="Business">Business</option>
               </select>
               <p className="text-[12px] text-base-content/50 margin-top-[4px]">Hold Ctrl (or Cmd) to select multiple tags.</p>
-            </FormRow>
+            </FormRow> */}
+            <FormRow label="Tags">
+  <select
+    {...register("tags")}
+    multiple
+    className="select select-bordered w-full h-[120px] bg-base-100 text-base-content"
+  >
+    <option className="p-2 hover:bg-primary hover:text-white" value="SaaS">SaaS</option>
+    <option className="p-2 hover:bg-primary hover:text-white" value="CRM">CRM</option>
+    <option className="p-2 hover:bg-primary hover:text-white" value="ERP">ERP</option>
+    <option className="p-2 hover:bg-primary hover:text-white" value="Cloud">Cloud</option>
+    <option className="p-2 hover:bg-primary hover:text-white" value="Business">Business</option>
+  </select>
+  <p className="text-[12px] text-base-content/50 mt-1">
+    Hold Ctrl (or Cmd) to select multiple tags.
+  </p>
+</FormRow>
           </FormSection>
 
           {/* 10. Publishing */}

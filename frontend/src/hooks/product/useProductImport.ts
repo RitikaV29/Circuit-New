@@ -1,14 +1,13 @@
 
-
 interface UseImportProductSubmitProps{
   slug: string;
-  setRefreshFlag: React.Dispatch<React.SetStateAction<number>>;
+ refreshProducts: () => void;
   createProduct: (formData: FormData, slug: string) => Promise<void>;
 }
 
 export const importProductSubmit = ({
 slug,
-setRefreshFlag,
+refreshProducts,
 createProduct,
 }: UseImportProductSubmitProps ) =>{
   
@@ -21,7 +20,7 @@ createProduct,
         });
         return createProduct(formData as any, slug || "default-tenant");
       }));
-      setRefreshFlag(prev => prev + 1);
+      refreshProducts();
     };
   return{
 handleImportSubmit

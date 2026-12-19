@@ -425,7 +425,8 @@ const stats = useMemo(() => {
           </button>
           <ul tabIndex={0} className="dropdown-content z-50 menu p-2 shadow-lg bg-base-100 rounded-box w-48 border border-base-200">
             <li><a onClick={() => setSelectedRep(row.original)}><MdAssignmentInd size={16} /> View Details</a></li>
-            <li><a onClick={() => navigate(`/sales/representatives/edit/${row.original.id}`)}><MdEdit size={16} /> Edit Rep</a></li>
+            <li><a onClick={() => {console.log("Editing Rep:", row.original);
+      console.log("Rep ID:", row.original.id); navigate(`/sales/representatives/edit/${row.original.id}`) }}><MdEdit size={16} /> Edit Rep</a></li>
             <li><a onClick={() => { setSelectedRep(row.original); setTargetUpdateAmount(row.original.monthlyTarget || ""); setTargetModalOpen(true); }}><MdBarChart size={16} /> Update Targets</a></li>
             <div className="divider my-1"></div>
             <li><a className="text-error hover:bg-error/10" onClick={() => initiateDelete(row.original.id)}><MdDelete size={16} /> Delete</a></li>

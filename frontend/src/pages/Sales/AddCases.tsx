@@ -65,16 +65,22 @@ console.log(products)
   });
   
   const salesReps = useMemo(() => repsData?.data?.map((r: any) => r.memberId?.name || r.name || r.fullName).filter(Boolean) || [], [repsData]);
+const mutation = useMutation({
+  mutationFn: (formData: FormData) =>
+    createCase(auth.slug || "default-tenant", formData),
 
-  const mutation = useMutation({
-    mutationFn: (newData: Partial<Case>) => createCase(auth.slug || "default-tenant", newData),
-    onSuccess: () =>{ toast.success("Case created successfully!");
+  onSuccess: () => {
+    toast.success("Case created successfully!");
     navigate("/sales/cases");
+  },
 
-    },
-    onError: () => toast.error("Failed to create case."),
-    onSettled: () => setIsSubmitting(false)
-  });
+  onError: (error) => {
+    console.error("Create Case Error:", error);
+    toast.error("Failed to create case.");
+  },
+
+  onSettled: () => setIsSubmitting(false),
+});
 
   const { register, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm<CaseFormValues>({
     resolver: zodResolver(caseSchema),
@@ -109,19 +115,59 @@ const selectedAccount = accounts.find(
     }
   };
 
-  const onSubmit = async (data: CaseFormValues) => {
-    setIsSubmitting(true);
-    mutation.mutate({
-      ...data,
-      caseNumber: `CASE-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(5, '0')}`,
-      createdDate: new Date().toISOString(),
-      lastUpdated: new Date().toISOString(),
-      slaStatus: "On Track",
-      comments: [],
-      timeline: [{ id: Date.now().toString(), action: "Case Created", user: "Current User", timestamp: new Date().toISOString(), type: "create" }]
-    } as Partial<Case>);
-  };
+  // const onSubmit = async (data: CaseFormValues) => {
+  //   setIsSubmitting(true);
+  //   mutation.mutate({
+  //     ...data,
+  //     caseNumber: `CASE-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(5, '0')}`,
+  //     createdDate: new Date().toISOString(),
+  //     lastUpdated: new Date().toISOString(),
+  //     slaStatus: "On Track",
+  //     comments: [],
+  //     timeline: [{ id: Date.now().toString(), action: "Case Created", user: "Current User", timestamp: new Date().toISOString(), type: "create" }]
+  //   } as Partial<Case>);
+  // };
 
+  const onSubmit = async (data: CaseFormValues) => {
+  setIsSubmitting(true);
+
+  const formData = new FormData();
+
+  // Case details
+  Object.entries({
+    ...data,
+    caseNumber: `CASE-${new Date().getFullYear()}-${Math.floor(
+      Math.random() * 10000
+    ).toString().padStart(5, "0")}`,
+    createdDate: new Date().toISOString(),
+    lastUpdated: new Date().toISOString(),
+    slaStatus: "On Track",
+    comments: [],
+    timeline: [
+      {
+        id: Date.now().toString(),
+        action: "Case Created",
+        user: "Current User",
+        timestamp: new Date().toISOString(),
+        type: "create",
+      },
+    ],
+  }).forEach(([key, value]) => {
+    formData.append(
+      key,
+      typeof value === "object" && value !== null
+        ? JSON.stringify(value)
+        : String(value ?? "")
+    );
+  });
+
+  // Attachments
+  attachments.forEach((file) => {
+    formData.append("attachments", file);
+  });
+
+  mutation.mutate(formData as any);
+};
   return (
     <div className="min-h-screen bg-base-200 p-4 md:p-6 lg:p-8 font-sans">
       

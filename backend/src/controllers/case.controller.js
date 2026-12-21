@@ -1,10 +1,36 @@
 const Case = require('../models/Case.model');
 const mongoose = require('mongoose');
-
+const { cloudinary, uploadBufferToCloudinary } = require("../config/cloudinary");
 exports.createCase = async (req, res) => {
   try {
     const tenantId = req.organization._id;
     const caseData = { ...req.body };
+    // Parse JSON fields received through FormData
+if (typeof caseData.timeline === "string") {
+  caseData.timeline = JSON.parse(caseData.timeline);
+}
+
+if (typeof caseData.comments === "string") {
+  caseData.comments = JSON.parse(caseData.comments);
+}
+const files = req.files || [];
+
+// Upload attachments to Cloudinary
+const uploadedAttachments = [];
+
+for (const file of files) {
+  const result = await uploadBufferToCloudinary(file.buffer, {
+    folder: "cases/attachments",
+    resource_type: "auto",
+  });
+
+  if (result && result.secure_url) {
+    uploadedAttachments.push(result.secure_url);
+  }
+}
+
+caseData.attachments = uploadedAttachments;
+
 
     if (!caseData.caseNumber) {
       const count = await Case.countDocuments({ organization: tenantId });
@@ -73,24 +99,78 @@ exports.getCaseById = async (req, res) => {
   }
 };
 
+
+
+
 exports.updateCase = async (req, res) => {
   try {
     const tenantId = req.organization._id;
+
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ success: false, message: "Invalid case ID format" });
+      return res.status(400).json({
+        success: false,
+        message: "Invalid case ID format",
+      });
     }
-    const updatedCase = await Case.findOneAndUpdate(
-      { _id: req.params.id, organization: tenantId },
-      req.body,
-      { new: true, runValidators: true }
-    );
-    if (!updatedCase) {
-      return res.status(404).json({ success: false, message: "Case not found" });
+
+    const caseDoc = await Case.findOne({
+      _id: req.params.id,
+      organization: tenantId,
+    });
+
+    if (!caseDoc) {
+      return res.status(404).json({
+        success: false,
+        message: "Case not found",
+      });
     }
-    res.status(200).json({ success: true, data: updatedCase, message: "Case updated successfully" });
+
+   const updateData = { ...req.body };
+
+if (typeof updateData.attachments === "string") {
+  updateData.attachments = JSON.parse(updateData.attachments);
+}
+
+const uploadedAttachments = [];
+
+for (const file of req.files || []) {
+  const result = await uploadBufferToCloudinary(file.buffer, {
+    folder: "cases/attachments",
+    resource_type: "auto",
+  });
+
+  if (result?.secure_url) {
+    uploadedAttachments.push(result.secure_url);
+  }
+}
+
+updateData.attachments = [
+  ...(updateData.attachments || []),
+  ...uploadedAttachments,
+];
+if (updateData.status === "Resolved" && !caseDoc.resolutionDate) {
+  updateData.resolutionDate = new Date();
+}
+if (updateData.status && updateData.status !== "Resolved") {
+  updateData.resolutionDate = null;
+}
+    Object.assign(caseDoc, updateData);
+
+    const updatedCase = await caseDoc.save();
+
+    res.status(200).json({
+      success: true,
+      data: updatedCase,
+      message: "Case updated successfully",
+    });
+
   } catch (error) {
     console.error("Update Case Error:", error);
-    res.status(500).json({ success: false, message: "Failed to update case" });
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to update case",
+    });
   }
 };
 

@@ -12,7 +12,7 @@ import {
   getNotifications,
 } from "@/services/notificationService";
 import Swal from "sweetalert2";
-import Button from "@/components/ui/Button";
+
 import { PageHeader } from "@/components/common";
 
 export default function Notifications() {

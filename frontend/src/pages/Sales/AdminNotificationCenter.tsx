@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import  { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getSalesReps } from "@/services/salesRepServices";
 import { useMemo } from "react";
 import * as z from 'zod';
-import { MdSend, MdHistory, MdRefresh } from 'react-icons/md';
+import { MdSend, MdHistory } from 'react-icons/md';
 import { toast } from 'react-toastify';
 import { sendNotification, getNotificationStats, getSentNotifications } from "@/services/salesNotificationServices";
 import {useAuth} from '@/auth/useAuth';
@@ -309,7 +309,11 @@ const salesReps = useMemo(() => {
           {sentNotifications.map((notification: any) => (
             <tr key={notification._id}>
               <td>
-                {new Date(notification.createdAt).toLocaleDateString()}
+             {new Date(notification.createdAt).toLocaleDateString("en-GB", {
+  day: "2-digit",
+  month: "numeric",
+  year: "numeric",
+})}
               </td>
 
               <td className="font-semibold">

@@ -56,13 +56,28 @@ export const getCases = async (slug: string) => {
   return response.data;
 };
 
-export const createCase = async (slug: string, payload: Partial<Case>) => {
-  const response = await API.post(`/cases/${slug}/cases`, payload);
+// export const createCase = async (slug: string, payload: Partial<Case>) => {
+//   const response = await API.post(`/cases/${slug}/cases`, payload);
+//   return response.data;
+// };
+export const createCase = async (slug: string, payload: FormData) => {
+  const response = await API.post(
+    `/cases/${slug}/cases`,
+    payload
+  );
+
   return response.data;
 };
+export const updateCase = async (
+  slug: string,
+  id: string,
+  payload: FormData
+) => {
+  const response = await API.put(
+    `/cases/${slug}/cases/${id}`,
+    payload
+  );
 
-export const updateCase = async (id: string, payload: Partial<Case>, slug: string) => {
-  const response = await API.put(`/cases/${slug}/cases/${id}`, payload);
   return response.data;
 };
 

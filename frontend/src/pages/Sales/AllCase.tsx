@@ -114,7 +114,7 @@ export default function AllCase() {
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [caseToAssign, setCaseToAssign] = useState<Case | null>(null);
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
-
+const [newAttachments, setNewAttachments] = useState<File[]>([]);
   // Data Fetching
   const { data, isLoading, refetch,isFetching } = useQuery({
     queryKey: ["cases", auth.slug],
@@ -177,12 +177,38 @@ const getProductName = (product: any) => {
 };
 
   // Mutations
-  const updateMutation = useMutation({
-    mutationFn: (vars: { id: string; payload: Partial<Case> }) =>
-      updateCase(vars.id, vars.payload, auth.slug || "default-tenant"),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cases"] }),
-  });
+  // const updateMutation = useMutation({
+  //   mutationFn: (vars: { id: string; payload: Partial<Case> }) =>
+  //     updateCase(vars.id, vars.payload, auth.slug || "default-tenant"),
+  //   onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cases"] }),
+  // });
+const updateMutation = useMutation({
+  mutationFn: (vars: { id: string; payload: FormData | Partial<Case> }) =>
+    updateCase(
+      auth.slug || "default-tenant",
+      vars.id,
+      vars.payload instanceof FormData
+        ? vars.payload
+        : (() => {
+            const formData = new FormData();
 
+            Object.entries(vars.payload).forEach(([key, value]) => {
+              formData.append(
+                key,
+                typeof value === "object" && value !== null
+                  ? JSON.stringify(value)
+                  : String(value ?? "")
+              );
+            });
+
+            return formData;
+          })()
+    ),
+
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ["cases"] });
+  },
+});
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteCase(id, auth.slug || "default-tenant"),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cases"] }),
@@ -394,11 +420,35 @@ const handleEditSubmit = async (e: React.FormEvent) => {
       resolutionNotes: caseToEdit.resolutionNotes || "",
     };
 
-    await updateMutation.mutateAsync({
-      id: caseToEdit.id,
-      payload,
-    });
+    // await updateMutation.mutateAsync({
+    //   id: caseToEdit.id,
+    //   payload,
+    // });
 
+    const formData = new FormData();
+
+Object.entries(payload).forEach(([key, value]) => {
+  formData.append(key, String(value ?? ""));
+});
+
+// Existing attachments that user wants to keep
+formData.append(
+  "attachments",
+  JSON.stringify(caseToEdit.attachments || [])
+);
+
+// Newly selected files
+newAttachments.forEach((file) => {
+  formData.append("attachments", file);
+});
+
+await updateMutation.mutateAsync({
+  id: caseToEdit.id,
+  payload: formData,
+});
+    
+    
+    
     setEditModalOpen(false);
     setSuccessMessage("Case updated successfully!");
     setSuccessModalOpen(true);
@@ -411,17 +461,49 @@ const handleEditSubmit = async (e: React.FormEvent) => {
     console.error(error);
   }
 };
-  const handleStatusChange = async (id: string, status: Case["status"]) => {
-    try {
-      await updateMutation.mutateAsync({ id, payload: { status } });
-      setSuccessMessage(`Case status updated to ${status}!`);
-      setSuccessModalOpen(true);
-      if (selectedCase?.id === id) setSelectedCase({ ...selectedCase, status });
-    } catch (error) {
-      toast.error("Failed to update status.");
-    }
-  };
+  // const handleStatusChange = async (id: string, status: Case["status"]) => {
+  //   try {
+  //     await updateMutation.mutateAsync({ id, payload: { status } });
+  //     setSuccessMessage(`Case status updated to ${status}!`);
+  //     setSuccessModalOpen(true);
+  //     if (selectedCase?.id === id) setSelectedCase({ ...selectedCase, status });
+  //   } catch (error) {
+  //     toast.error("Failed to update status.");
+  //   }
+  // };
 
+
+
+  const handleStatusChange = async (
+  id: string,
+  status: Case["status"]
+) => {
+  try {
+    const payload: Partial<Case> = { status };
+
+    if (status === "Resolved") {
+      payload.resolutionDate = new Date().toISOString();
+    }
+
+    await updateMutation.mutateAsync({ id, payload });
+
+    setSelectedCase((prev) =>
+      prev?.id === id
+        ? {
+            ...prev,
+            ...payload,
+          }
+        : prev
+    );
+
+    setSuccessMessage(`Case status updated to ${status}!`);
+    setSuccessModalOpen(true);
+
+  } catch (error) {
+    toast.error("Failed to update status.");
+    console.error(error);
+  }
+};
   const handleAddComment = async () => {
     if (!selectedCase || !newComment.trim()) return;
     const updatedComments = [
@@ -648,7 +730,11 @@ const handleEditSubmit = async (e: React.FormEvent) => {
         cell: (info) => (
           <span className="text-xs">
             {info.getValue()
-              ? new Date(info.getValue() as string).toLocaleDateString()
+              ? new Date(info.getValue() as string).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "numeric",
+                  year: "numeric",
+                })
               : "—"}
           </span>
         ),
@@ -1130,7 +1216,11 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                               }
                             >
                               {c.dueDate
-                                ? new Date(c.dueDate).toLocaleDateString()
+                                ? new Date(c.dueDate).toLocaleDateString("en-GB", {
+                                    day: "2-digit",
+                                    month: "numeric",
+                                    year: "numeric",
+                                  })
                                 : "No Due Date"}
                             </span>
                           </div>
@@ -1448,11 +1538,19 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                       <span className="text-base-content/60">Created:</span>{" "}
                       <span className="font-medium">
                         {selectedCase?.createdDate
-                          ? new Date(selectedCase.createdDate).toLocaleString()
+                          ? new Date(selectedCase.createdDate).toLocaleString("en-GB", {
+                              day: "2-digit",
+                              month: "numeric",
+                              year: "numeric",
+                            })
                           : (selectedCase as any)?.createdAt
                             ? new Date(
                                 (selectedCase as any).createdAt,
-                              ).toLocaleString()
+                              ).toLocaleString("en-GB", {
+                              day: "2-digit",
+                              month: "numeric",
+                              year: "numeric",
+                            })
                             : "N/A"}
                       </span>
                     </p>
@@ -1460,7 +1558,11 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                       <span className="text-base-content/60">Due Date:</span>{" "}
                       <span className="font-medium">
                         {selectedCase?.dueDate
-                          ? new Date(selectedCase.dueDate).toLocaleDateString()
+                          ? new Date(selectedCase.dueDate).toLocaleDateString("en-GB", {
+                              day: "2-digit",
+                              month: "numeric",
+                              year: "numeric",
+                            })
                           : "N/A"}
                       </span>
                     </p>
@@ -1470,16 +1572,24 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                       </span>{" "}
                       <span className="font-medium">
                         {selectedCase?.lastUpdated
-                          ? new Date(selectedCase.lastUpdated).toLocaleString()
+                          ? new Date(selectedCase.lastUpdated).toLocaleString("en-GB", {
+                              day: "2-digit",
+                              month: "numeric",
+                              year: "numeric",
+                            })
                           : (selectedCase as any)?.updatedAt
                             ? new Date(
                                 (selectedCase as any).updatedAt,
-                              ).toLocaleString()
+                              ).toLocaleString("en-GB", {
+                              day: "2-digit",
+                              month: "numeric",
+                              year: "numeric",
+                            })
                             : "N/A"}
                       </span>
                     </p>
                   </div>
-                  <div className="bg-base-200/30 p-4 rounded-xl border border-base-200 text-xs space-y-2">
+                  {/* <div className="bg-base-200/30 p-4 rounded-xl border border-base-200 text-xs space-y-2">
                     <p className="text-base-content/50 font-bold uppercase mb-2 border-b border-base-200 pb-1">
                       SLA Tracking
                     </p>
@@ -1503,7 +1613,7 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                       </span>{" "}
                       <span className="font-medium">48 Hours</span>
                     </p>
-                  </div>
+                  </div> */}
                 </section>
               </div>
             )}
@@ -1631,7 +1741,7 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                 </div>
               </div>
             )}
-
+{/* 
             {activeTab === "attachments" && (
               <div className="animate-fade-in text-center py-12">
                 <MdAttachment
@@ -1646,7 +1756,76 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                 </p>
                 <button className="btn btn-sm btn-outline">Upload File</button>
               </div>
-            )}
+            )} */}
+
+{activeTab === "attachments" && (
+  <div className="animate-fade-in space-y-4">
+    <div className="flex items-center justify-between">
+      <div>
+        <h3 className="font-bold text-base-content">
+          Case Attachments
+        </h3>
+        <p className="text-sm text-base-content/50">
+          {selectedCase?.attachments?.length || 0} files attached
+        </p>
+      </div>
+    </div>
+
+    {selectedCase?.attachments?.length ? (
+      <div className="space-y-3">
+        {selectedCase.attachments.map((url, index) => {
+          const fileName = decodeURIComponent(
+            url.split("/").pop()?.split("?")[0] || `Attachment ${index + 1}`
+          );
+
+          return (
+            <div
+              key={`${url}-${index}`}
+              className="flex items-center justify-between gap-3 p-4 rounded-xl border border-base-300 bg-base-200/30"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-3 rounded-lg bg-primary/10 text-primary">
+                  <MdAttachment size={22} />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="font-medium text-sm truncate">
+                    {fileName}
+                  </p>
+                  <p className="text-xs text-base-content/50">
+                    Attachment {index + 1}
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm btn-outline btn-primary"
+              >
+                View
+              </a>
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="text-center py-12">
+        <MdAttachment
+          size={48}
+          className="mx-auto text-base-content/20 mb-4"
+        />
+        <h3 className="font-bold text-base-content/70">
+          No attachments
+        </h3>
+        <p className="text-sm text-base-content/50">
+          No files have been attached to this case yet.
+        </p>
+      </div>
+    )}
+  </div>
+)}
 
             {activeTab === "resolution" && (
               <div className="animate-fade-in">
@@ -1673,12 +1852,16 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                         </p>
                         <p>
                           <span className="font-semibold block text-xs uppercase text-success/70 mb-1">
-                            Date & Time
+                            Date 
                           </span>
                           {selectedCase.resolutionDate
                             ? new Date(
                                 selectedCase.resolutionDate,
-                              ).toLocaleString()
+                              ).toLocaleString("en-GB", {
+                                day: "2-digit",
+                                month: "numeric",
+                                year: "numeric",
+                              })
                             : "N/A"}
                         </p>
                       </div>
@@ -1697,9 +1880,17 @@ const handleEditSubmit = async (e: React.FormEvent) => {
                       Resolution details will appear here once the case is
                       resolved.
                     </p>
-                    <button className="btn btn-success text-white">
-                      Resolve Case Now
-                    </button>
+                    <button
+  className="btn btn-success text-white"
+  onClick={() => {
+    if (selectedCase) {
+      handleStatusChange(selectedCase.id, "Resolved");
+    }
+  }}
+>
+  <MdCheckCircle />
+  Resolve Case Now
+</button>
                   </div>
                 )}
               </div>
@@ -2429,6 +2620,101 @@ const handleEditSubmit = async (e: React.FormEvent) => {
               placeholder="Initial thoughts or proposed resolution..."
             />
           </div>
+
+{/* Attachments */}
+<div className="form-control md:col-span-2">
+  <label className="label">
+    <span className="label-text font-semibold">Attachments</span>
+  </label>
+
+  {/* Existing attachments */}
+  {Array.isArray(caseToEdit.attachments) &&
+    caseToEdit.attachments.length > 0 && (
+      <div className="space-y-2 mb-4">
+        <p className="text-sm text-base-content/60">
+          Existing attachments
+        </p>
+
+        {caseToEdit.attachments.map((url, index) => (
+          <div
+            key={`${url}-${index}`}
+            className="flex items-center justify-between gap-3 p-3 rounded-lg border border-base-300"
+          >
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-primary truncate"
+            >
+              {decodeURIComponent(
+                url.split("/").pop()?.split("?")[0] ||
+                  `Attachment ${index + 1}`
+              )}
+            </a>
+
+            <button
+              type="button"
+              className="btn btn-xs btn-error btn-outline"
+              onClick={() =>
+                setCaseToEdit((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        attachments: (prev.attachments || []).filter(
+                          (_, i) => i !== index
+                        ),
+                      }
+                    : prev
+                )
+              }
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+    )}
+
+  {/* Newly selected attachments */}
+  {newAttachments.map((file, index) => (
+    <div
+      key={`${file.name}-${index}`}
+      className="flex items-center justify-between gap-3 p-3 mb-2 rounded-lg border border-primary/30"
+    >
+      <span className="text-sm truncate">{file.name}</span>
+
+      <button
+        type="button"
+        className="btn btn-xs btn-error btn-outline"
+        onClick={() =>
+          setNewAttachments((prev) =>
+            prev.filter((_, i) => i !== index)
+          )
+        }
+      >
+        Remove
+      </button>
+    </div>
+  ))}
+
+  <input
+    type="file"
+    multiple
+    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+    className="file-input file-input-bordered w-full"
+    onChange={(e) => {
+      const selectedFiles = Array.from(e.target.files || []);
+
+      setNewAttachments((prev) => [
+        ...prev,
+        ...selectedFiles,
+      ]);
+
+      e.target.value = "";
+    }}
+  />
+</div>
+
         </div>
 
         {/* Modal Actions */}

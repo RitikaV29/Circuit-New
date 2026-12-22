@@ -542,10 +542,10 @@ export default function AccountsDashboard() {
             {Object.keys(rowSelection).length} accounts selected
           </span>
           <div className="flex gap-2">
-            <button className="btn btn-xs btn-primary">Assign Owner</button>
+            {/* <button className="btn btn-xs btn-primary">Assign Owner</button>
             <button className="btn btn-xs btn-outline bg-base-100">
               Update Status
-            </button>
+            </button> */}
             <button onClick={handleBulkDelete} className="btn btn-xs btn-error text-white">Delete</button>
           </div>
         </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect ,useMemo, useRef} from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MdSave, MdContentCopy, MdAttachment, MdSend, MdDelete, MdCheckCircle } from "react-icons/md";
+import {  MdAttachment, MdDelete, MdCheckCircle } from "react-icons/md";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
@@ -952,7 +952,7 @@ useEffect(() => {
           </div>
 
           {/* 8. Attachments */}
-          <div className="collapse collapse-arrow bg-base-100 border border-base-300 rounded-xl">
+          {/* <div className="collapse collapse-arrow bg-base-100 border border-base-300 rounded-xl">
             <input type="checkbox" defaultChecked />
             <div className="collapse-title text-lg font-semibold border-b border-base-200">
               8. Attachments
@@ -984,7 +984,7 @@ useEffect(() => {
                 </ul>
               )}
             </div>
-          </div>
+          </div> */}
 
         </div>
 

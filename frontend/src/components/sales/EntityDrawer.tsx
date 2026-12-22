@@ -39,6 +39,7 @@ const [owners, setOwners] = useState<any[]>([]);
 // console.log("PROP MODE:", mode);
 // console.log("STATE EDITMODE:", editMode);
 useEffect(() => {
+  console.log("Drawer data:", data);
    setEditMode(mode === "edit");
   if (!data) return;
 

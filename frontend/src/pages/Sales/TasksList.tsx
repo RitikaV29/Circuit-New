@@ -74,6 +74,32 @@ export interface SalesTask {
   createdAt?: string;
   updatedAt?: string;
   completionNotes?: string;
+  description?: string;
+category?: string;
+team?: string;
+lead?: string;
+contactPerson?: string;
+phone?: string;
+email?: string;
+
+dueTime?: string;
+reminderDateTime?: string;
+
+probability?: number;
+closingDate?: string;
+region?: string;
+
+communicationType?: string;
+meetingMode?: "Online" | "Offline" | "";
+meetingLocation?: string;
+meetingLink?: string;
+
+outcome?: string;
+reasonForDelay?: string;
+visibility?: string;
+
+tags?: string[];
+attachments: any[];
 }
 
 /* ─────────────────────────── Component ─────────────────────────── */
@@ -248,6 +274,36 @@ const tasks = useMemo(() => {
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
       completionNotes: t.completionNotes,
+      description: t.description || "",
+category: t.category || "",
+team: t.team || "",
+lead: t.lead || "",
+contactPerson: t.contactPerson || "",
+phone: t.phone || "",
+email: t.email || "",
+
+dueTime: t.dueTime || "",
+reminderDateTime: t.reminderDateTime
+  ? new Date(t.reminderDateTime).toISOString().slice(0, 16)
+  : "",
+
+probability: t.probability ?? 0,
+closingDate: t.closingDate
+  ? new Date(t.closingDate).toISOString().split("T")[0]
+  : "",
+region: t.region || "",
+
+communicationType: t.communicationType || "",
+meetingMode: t.meetingMode || "",
+meetingLocation: t.meetingLocation || "",
+meetingLink: t.meetingLink || "",
+
+outcome: t.outcome || "",
+reasonForDelay: t.reasonForDelay || "",
+visibility: t.visibility || "",
+
+tags: t.tags || [],
+attachments: t.attachments || [],
     };
   });
 }, [data, accounts]);
@@ -510,6 +566,31 @@ console.log(data?.data);
       dueDate: taskToEdit.dueDate,
       followUpDate: taskToEdit.followUpDate,
       progress: taskToEdit.progress,
+      description: taskToEdit.description,
+category: taskToEdit.category,
+team: taskToEdit.team,
+lead: taskToEdit.lead,
+contactPerson: taskToEdit.contactPerson,
+phone: taskToEdit.phone,
+email: taskToEdit.email,
+
+dueTime: taskToEdit.dueTime,
+reminderDateTime: taskToEdit.reminderDateTime,
+
+probability: taskToEdit.probability,
+closingDate: taskToEdit.closingDate,
+region: taskToEdit.region,
+
+communicationType: taskToEdit.communicationType,
+meetingMode: taskToEdit.meetingMode,
+meetingLocation: taskToEdit.meetingLocation,
+meetingLink: taskToEdit.meetingLink,
+
+outcome: taskToEdit.outcome,
+reasonForDelay: taskToEdit.reasonForDelay,
+visibility: taskToEdit.visibility,
+tags: taskToEdit.tags,
+attachments: taskToEdit.attachments,
     };
 
     await updateMutation.mutateAsync({ id: taskToEdit.id, payload });
@@ -681,9 +762,9 @@ const handleDelete = async () => {
           <button onClick={() => setView("kanban")} className={`btn btn-sm btn-ghost px-3 ${view === "kanban" ? "bg-base-100 shadow-sm" : ""}`}>
             <MdViewKanban size={18} /> Kanban
           </button>
-          <button onClick={() => setView("calendar")} className={`btn btn-sm btn-ghost px-3 ${view === "calendar" ? "bg-base-100 shadow-sm" : ""}`}>
+          {/* <button onClick={() => setView("calendar")} className={`btn btn-sm btn-ghost px-3 ${view === "calendar" ? "bg-base-100 shadow-sm" : ""}`}>
             <MdCalendarMonth size={18} /> Calendar
-          </button>
+          </button> */}
         </div>
       </div>
 

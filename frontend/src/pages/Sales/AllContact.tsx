@@ -388,9 +388,15 @@ export default function ContactsDashboard() {
               <li>
                 <a
                   onClick={() => {
+                    // const raw = rawContacts.find(
+                    //   (c) => c._id === row.original.id,
+                    // );
                     const raw = rawContacts.find(
-                      (c) => c._id === row.original.id,
-                    );
+  (c) => String(c._id) === String(row.original.id)
+);
+
+console.log("Matched Contact:", raw);
+
 
                     setSelectedContact(raw);
                     setDrawerMode("edit");
@@ -424,7 +430,7 @@ export default function ContactsDashboard() {
         ),
       }),
     ],
-    [navigate],
+    [navigate, rawContacts],
   );
 
   const filteredContacts = useMemo(() => {
@@ -762,8 +768,25 @@ export default function ContactsDashboard() {
                     leadSource: updated.leadSource ?? "-",
                     city: updated.address?.city ?? "",
                     status: updated.status ?? "Active",
-                    assignedRep:
-                      updated.assignedRep?.name ?? updated.assignedRep ?? "",
+                   assignedRep:
+  updated.assignedRep?.name ||
+  salesReps.find((rep: any) => {
+    const repId = rep.memberId?._id || rep.memberId || rep._id;
+
+    const assignedId =
+      updated.assignedRep?._id || updated.assignedRep;
+
+    return String(repId) === String(assignedId);
+  })?.fullName ||
+  salesReps.find((rep: any) => {
+    const repId = rep.memberId?._id || rep.memberId || rep._id;
+
+    const assignedId =
+      updated.assignedRep?._id || updated.assignedRep;
+
+    return String(repId) === String(assignedId);
+  })?.memberId?.name ||
+  "",
                   }
                 : c,
             ),

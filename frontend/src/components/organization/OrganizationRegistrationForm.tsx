@@ -82,6 +82,12 @@ if (name === "pincode" && !/^\d*$/.test(value)) return;
 
     if (!form.name.trim()) newErrors.name = "Organization name is required";
 
+    if (!form.email.trim()) {
+      newErrors.email = "Organization email is required";
+    } else if (!/\S+@\S+\.\S+/.test(form.email)) {
+      newErrors.email = "Invalid organization email";
+    }
+
     if (!form.ownerName.trim())
       newErrors.ownerName = "Owner name is required";
 
@@ -91,8 +97,8 @@ if (name === "pincode" && !/^\d*$/.test(value)) return;
       newErrors.ownerEmail = "Invalid email";
     }
 
-    if (form.password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
+    if (form.password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters";
     }
 
     if (!/^\d{10}$/.test(form.phoneNumber)) {
@@ -187,14 +193,16 @@ if (name === "pincode" && !/^\d*$/.test(value)) return;
           </div>
 
           <div>
-            <label className={label}>Organization Email</label>
+            <label className={label}>Organization Email *</label>
             <input
               name="email"
+              type="email"
               className={input}
               placeholder="organization@example.com"
               value={form.email}
               onChange={handleChange}
             />
+            {errors.email && <p className={errorText}>{errors.email}</p>}
           </div>
 
           <div>
@@ -263,30 +271,28 @@ if (name === "pincode" && !/^\d*$/.test(value)) return;
 
           {/* PASSWORD */}
       
-          <div className="relative">
-  <label className={label}>Password *</label>
-
-  <input
-  type={showPassword ? "text" : "password"}
-  name="password"
-  className={`${input} pr-10`}
-  value={form.password}
-  onChange={handleChange}
-/>
-
-
-<button
-aria-label={showPassword ? "Hide password" : "Show password"}
-  type="button"
-  className="absolute  top-1/2 -translate-y-1/2 right-4 flex items-center"
-  onClick={() => setShowPassword(prev => !prev)}
->
-  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-</button>
-{errors.password && (
-  <p className={errorText}>{errors.password}</p>
-)}
-</div>
+          <div>
+            <label className={label}>Password *</label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                className={`${input} pr-10`}
+                placeholder="At least 8 characters"
+                value={form.password}
+                onChange={handleChange}
+              />
+              <button
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                type="button"
+                className="absolute top-1/2 -translate-y-1/2 right-3 flex items-center text-gray-500 hover:text-gray-700"
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            {errors.password && <p className={errorText}>{errors.password}</p>}
+          </div>
 
         </div>
       </div>
@@ -315,39 +321,47 @@ aria-label={showPassword ? "Hide password" : "Show password"}
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input
-              name="city"
-              className={input}
-              placeholder="City"
-              value={form.address.city}
-              onChange={handleAddressChange}
-            />
-            {errors.city && <p className={errorText}>{errors.city}</p>}
-            <input
-              name="state"
-              className={input}
-              placeholder="State"
-              value={form.address.state}
-              onChange={handleAddressChange}
-            />
-            {errors.state && <p className={errorText}>{errors.state}</p>}
-            <input
-              name="country"
-              className={input}
-              placeholder="Country"
-              value={form.address.country}
-              onChange={handleAddressChange}
-            />
-            {errors.country && <p className={errorText}>{errors.country}</p>}
-            <input
-              name="pincode"
-              maxLength={6}
-              className={input}
-              placeholder="6-digit pincode"
-              value={form.address.pincode}
-              onChange={handleAddressChange}
-            />
-            {errors.pincode && <p className={errorText}>{errors.pincode}</p>}
+            <div>
+              <input
+                name="city"
+                className={input}
+                placeholder="City"
+                value={form.address.city}
+                onChange={handleAddressChange}
+              />
+              {errors.city && <p className={errorText}>{errors.city}</p>}
+            </div>
+            <div>
+              <input
+                name="state"
+                className={input}
+                placeholder="State"
+                value={form.address.state}
+                onChange={handleAddressChange}
+              />
+              {errors.state && <p className={errorText}>{errors.state}</p>}
+            </div>
+            <div>
+              <input
+                name="country"
+                className={input}
+                placeholder="Country"
+                value={form.address.country}
+                onChange={handleAddressChange}
+              />
+              {errors.country && <p className={errorText}>{errors.country}</p>}
+            </div>
+            <div>
+              <input
+                name="pincode"
+                maxLength={6}
+                className={input}
+                placeholder="6-digit pincode"
+                value={form.address.pincode}
+                onChange={handleAddressChange}
+              />
+              {errors.pincode && <p className={errorText}>{errors.pincode}</p>}
+            </div>
           </div>
         </div>
       </div>

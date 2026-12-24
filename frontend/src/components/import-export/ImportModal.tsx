@@ -15,6 +15,7 @@ export default function ImportModal({ isOpen, onClose, onProcessFile, onConfirmI
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   const [options, setOptions] = useState<ImportOptions>({
     skipDuplicates: true,
@@ -32,26 +33,45 @@ export default function ImportModal({ isOpen, onClose, onProcessFile, onConfirmI
   };
 
   const handleSelectFile = async (selectedFile: File) => {
-    if (!selectedFile.name.endsWith('.csv') && !selectedFile.name.endsWith('.xlsx')) return;
+    const lowerName = selectedFile.name.toLowerCase();
+    if (!lowerName.endsWith('.csv') && !lowerName.endsWith('.xlsx')) {
+      setErrorMessage('Unsupported file type. Please upload a .csv or .xlsx file.');
+      return;
+    }
+    setErrorMessage(null);
     setFile(selectedFile);
     setIsProcessing(true);
-    const res = await onProcessFile(selectedFile);
-    setResult(res);
-    setIsProcessing(false);
+    try {
+      const res = await onProcessFile(selectedFile);
+      if (!res) {
+        setErrorMessage('Failed to parse file. Please check the file format and try again.');
+      }
+      setResult(res);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Failed to parse file.');
+      setResult(null);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleReset = () => {
     setFile(null);
     setResult(null);
+    setErrorMessage(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleConfirm = async () => {
     if (result && result.validRows.length > 0) {
+      setErrorMessage(null);
       setIsProcessing(true);
       try {
         await onConfirmImport(result.validRows, options);
+        handleReset();
         onClose();
+      } catch (err: any) {
+        setErrorMessage(err?.message || 'Failed to import records.');
       } finally {
         setIsProcessing(false);
       }
@@ -67,6 +87,12 @@ export default function ImportModal({ isOpen, onClose, onProcessFile, onConfirmI
         </div>
         
         <div className="p-6 overflow-y-auto">
+          {errorMessage && (
+            <div className="alert alert-error text-sm mb-4 py-2.5 flex items-center gap-2">
+              <MdError size={18} className="shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
           {!file ? (
             <div className="space-y-4">
               <div 

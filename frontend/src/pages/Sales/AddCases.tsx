@@ -72,7 +72,7 @@ console.log(products)
     navigate("/sales/cases");
 
     },
-    onError: () => toast.error("Failed to create case."),
+    onError: (err: any) => toast.error(err?.response?.data?.message || "Failed to create case."),
     onSettled: () => setIsSubmitting(false)
   });
 
@@ -113,6 +113,12 @@ const selectedAccount = accounts.find(
     setIsSubmitting(true);
     mutation.mutate({
       ...data,
+      product: data.product?.trim() || undefined,
+      dueDate: data.dueDate?.trim() || undefined,
+      contactPerson: data.contactPerson?.trim() || undefined,
+      relatedOrder: data.relatedOrder?.trim() || undefined,
+      assignedRep: data.assignedRep?.trim() || undefined,
+      resolutionNotes: data.resolutionNotes?.trim() || undefined,
       caseNumber: `CASE-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(5, '0')}`,
       createdDate: new Date().toISOString(),
       lastUpdated: new Date().toISOString(),

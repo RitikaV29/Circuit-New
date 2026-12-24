@@ -274,6 +274,14 @@ export default function AppRoutes() {
                         </RoleGuard>
                       }
                     />
+                    <Route
+                      path="/sales/representatives/edit/:id"
+                      element={
+                        <RoleGuard allowedRoles={["admin", "owner", "manager"]}>
+                          <AddSalesRep />
+                        </RoleGuard>
+                      }
+                    />
                     <Route path="/sales/representatives/admin/:id" element={<SalesRepAdminProfile />} />
                     <Route path="/sales/representatives/:id" element={<SalesRepDetails />} />
 

@@ -50,6 +50,14 @@ const orderColumns: ColumnConfig[] = [
   { key: "paymentStatus", label: "Payment Status", type: "string" },
   { key: "orderStatus", label: "Order Status", type: "string" },
   { key: "priority", label: "Priority", type: "string" },
+  { key: "product", label: "Product", type: "string" },
+  { key: "sku", label: "SKU", type: "string" },
+  { key: "sellingPrice", label: "Selling Price", type: "number" },
+  { key: "quantity", label: "Qty", type: "number" },
+  { key: "discountPct", label: "Discount %", type: "number" },
+  { key: "taxPct", label: "Tax %", type: "number" },
+  { key: "price", label: "Price", type: "number" },
+  { key: "lineTotal", label: "Line Total", type: "number" },
 ];
 
 export default function AllOrders() {
@@ -146,8 +154,83 @@ export default function AllOrders() {
   };
 
   const handleImportSubmit = async (validRows: any[]) => {
-    await Promise.all(validRows.map(row => createOrder(auth.slug || "default-tenant", row as Partial<Order>)));
-    queryClient.invalidateQueries({ queryKey: ["orders"] });
+    const targetSlug = auth.slug?.trim();
+    if (!targetSlug) {
+      throw new Error("Organization slug is missing. Please sign in again.");
+    }
+
+    const results = await Promise.allSettled(
+      validRows.map((row) => {
+        const hasProduct = Boolean(
+          String(row.product || "").trim() || String(row.sku || "").trim()
+        );
+        const unitPrice = Number(row.sellingPrice ?? row.price ?? row.orderValue ?? 0);
+        const quantity = Number(row.quantity ?? 1) || 1;
+        const discountPct = Number(row.discountPct ?? 0);
+        const taxPct = Number(row.taxPct ?? 0);
+
+        const rawStatus = String(row.orderStatus || "").trim();
+        const normalizedStatus =
+          rawStatus.toLowerCase() === "confirmed" ? "Approved" : rawStatus || undefined;
+
+        const rawPaymentStatus = String(row.paymentStatus || "").trim();
+        const lowerPayStatus = rawPaymentStatus.toLowerCase();
+        const normalizedPaymentStatus =
+          lowerPayStatus === "failed" || lowerPayStatus === "pending"
+            ? "Unpaid"
+            : rawPaymentStatus || undefined;
+
+        const payload: Record<string, unknown> = {
+          orderNumber: row.orderNumber,
+          customerName: row.customerName,
+          salesOwner: row.salesRep || undefined,
+          orderDate: row.orderDate || undefined,
+          grandTotal: row.orderValue !== undefined && row.orderValue !== "" ? Number(row.orderValue) : undefined,
+          paymentStatus: normalizedPaymentStatus,
+          status: normalizedStatus,
+          priority: row.priority || undefined,
+          items: hasProduct
+            ? [
+                {
+                  productName: row.product || undefined,
+                  productCode: row.sku || undefined,
+                  sku: row.sku || undefined,
+                  unitPrice,
+                  quantity,
+                  discountPct,
+                  taxPct,
+                  lineTotal: row.lineTotal !== undefined && row.lineTotal !== "" ? Number(row.lineTotal) : undefined,
+                },
+              ]
+            : [],
+        };
+
+        return createOrder(targetSlug, payload as Partial<Order>);
+      })
+    );
+
+    const errors: string[] = [];
+    let succeeded = 0;
+
+    results.forEach((res, idx) => {
+      if (res.status === "fulfilled") {
+        succeeded += 1;
+      } else {
+        const err = res.reason as { response?: { data?: { message?: string } }; message?: string };
+        const msg = err?.response?.data?.message || err?.message || "Unknown error";
+        errors.push(`Row ${idx + 2} (${validRows[idx]?.orderNumber || "?"}): ${msg}`);
+      }
+    });
+
+    if (succeeded > 0) {
+      await queryClient.invalidateQueries({ queryKey: ["orders"] });
+    }
+
+    return {
+      succeeded,
+      failed: errors.length,
+      errors,
+    };
   };
 
   const handleStatusChange = async (orderId: string, newStatus: Order["orderStatus"]) => {

@@ -123,7 +123,7 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
   const { auth } = useAuth();
   const slug = auth.slug || "default-tenant";
 
-  const { products, fetchProducts, loading, error, setProducts } =
+  const { products, fetchProducts, refreshProducts, loading, error, setProducts } =
     useProducts();
   // const filteredProducts = useMemo(() => {
   //   return products.filter(
@@ -214,6 +214,7 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
 
   const { handleImportSubmit } = importProductSubmit({
     slug: auth.slug,
+    onSuccess: refreshProducts,
     createProduct,
   });
 

@@ -10,7 +10,9 @@ export interface ImportExportActionsProps {
   columns: ColumnConfig[];
   data: any[]; // All currently loaded/filtered data
   selectedData?: any[]; // Subset of data selected by checkboxes
-  onImportSubmit?: (validData: any[]) => Promise<void>; // Function to save data to backend
+  onImportSubmit?: (
+    validData: any[]
+  ) => Promise<void | { succeeded: number; failed: number; errors?: string[] }>; // Function to save data to backend
 }
 
 export default function ImportExportActions({ moduleName, columns, data, selectedData = [], onImportSubmit }: ImportExportActionsProps) {

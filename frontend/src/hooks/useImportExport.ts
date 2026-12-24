@@ -39,9 +39,10 @@ export const useImportExport = (moduleName: string, columns: ColumnConfig[]) => 
     setIsImporting(true);
     try {
       let rawData: any[] = [];
-      if (file.name.endsWith('.csv')) {
+      const lowerName = file.name.toLowerCase();
+      if (lowerName.endsWith('.csv')) {
         rawData = await parseCSV(file);
-      } else if (file.name.endsWith('.xlsx')) {
+      } else if (lowerName.endsWith('.xlsx')) {
         rawData = await parseExcel(file);
       } else {
         throw new Error("Unsupported file format");
@@ -57,14 +58,40 @@ export const useImportExport = (moduleName: string, columns: ColumnConfig[]) => 
     }
   };
 
-  const finalizeImport = async (validData: any[], options: any, uploadFn: (data: any[]) => Promise<void>) => {
+  const finalizeImport = async (
+    validData: any[],
+    options: any,
+    uploadFn: (data: any[]) => Promise<void | { succeeded: number; failed: number; errors?: string[] }>
+  ) => {
     setIsImporting(true);
     try {
-      await uploadFn(validData); // User-provided API call function
+      const summary = await uploadFn(validData); // User-provided API call function
+
+      if (summary && typeof summary.succeeded === 'number') {
+        if (summary.succeeded === 0 && summary.failed > 0) {
+          const detail = summary.errors?.[0] ? ` (${summary.errors[0]})` : '';
+          throw new Error(`All ${summary.failed} records failed to import${detail}`);
+        }
+        if (summary.failed > 0) {
+          toast.warning(
+            `Imported ${summary.succeeded} records, ${summary.failed} failed.${
+              summary.errors?.[0] ? ` First error: ${summary.errors[0]}` : ''
+            }`
+          );
+          return;
+        }
+        toast.success(`Successfully imported ${summary.succeeded} records!`);
+        return;
+      }
+
       toast.success(`Successfully imported ${validData.length} records!`);
-    } catch (error) {
-      toast.error('Failed to save imported records to database');
-      throw error;
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Failed to save imported records to database';
+      toast.error(message);
+      throw new Error(message);
     } finally {
       setIsImporting(false);
     }

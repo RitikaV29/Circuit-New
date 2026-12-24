@@ -17,7 +17,7 @@ export default function NewProduct() {
   const location = useLocation();
   const duplicateProduct = location.state?.duplicateProduct;
   const isEditMode = !!id;
-  const [isSubmitting, setIsSubmitting] = useState(false);
+ 
   const [newBrandInput, setNewBrandInput] = useState(""); // Added state for newBrandInput
   const [newCategoryInput, setNewCategoryInput] = useState(""); // Added state for newCategoryInput
   const [successModalOpen, setSuccessModalOpen] = useState(false);
@@ -34,11 +34,13 @@ export default function NewProduct() {
     control,
     reset,
     errors,
+    isSubmitting,
     imagePreviews,
     profitMargin,
     // Removed unused variables from the old spec
     handleAutoGenerateCode,
     loadTemplate,
+   
     handleImageChange,
     removeImage,
     handleImageDragOver,
@@ -67,7 +69,7 @@ export default function NewProduct() {
     console.log("Adding category:", newCategoryInput);
   };
   // Use hookIsSubmitting from useProduct for the button disabled state
-  const isSubmittingLocal = isSubmitting;
+ 
 
   return (
     <div className="min-h-screen bg-base-200 p-3 md:p-4 lg:p-6 font-sans">
@@ -507,9 +509,20 @@ export default function NewProduct() {
             </div>
 
             <div className="mt-[24px] pt-[16px] border-t border-base-200 space-y-2">
-              <button type="submit" disabled={isSubmittingLocal} className="btn btn-primary w-full shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
-                {isSubmitting ? <span className="loading loading-spinner loading-sm"></span> : (isEditMode ? "Update Product" : "Save Product")}
-              </button>
+              <button
+  type="submit"
+  disabled={isSubmitting}
+  className="btn btn-primary w-full shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+>
+  {isSubmitting ? (
+    <>
+      <span className="loading loading-spinner loading-sm"></span>
+      Saving...
+    </>
+  ) : (
+    isEditMode ? "Update Product" : "Save Product"
+  )}
+</button>
               <button type="button" onClick={() => reset()} className="btn btn-outline w-full shadow-[0_1px_3px_rgba(0,0,0,0.08)]">
                 Reset
               </button>

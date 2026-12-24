@@ -571,8 +571,9 @@ columnHelper.accessor("leadOwner", {
       typeof owner === "object" && owner?.name
         ? owner.name
         : salesReps.find(
-            (rep: any) => rep.memberId?._id === ownerId
-          )?.memberId?.name;
+  (rep: any) =>
+    String(rep.memberId?._id || rep.memberId) === String(ownerId)
+)?.memberId?.name;
 
     return (
       <span className="text-xs">
@@ -654,8 +655,8 @@ columnHelper.accessor("leadOwner", {
   ),
 }),
     ],
-    [navigate],
-  );
+    [navigate, salesReps],
+   );
 
   const filteredLeads = useMemo(() => {
   const searchValue = search.toLowerCase();

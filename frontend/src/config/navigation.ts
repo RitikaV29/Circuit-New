@@ -214,12 +214,12 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               path: "/sales/orders",
               icon: "MdShoppingCart",
             },
-            {
-              id: "pending-orders",
-              label: "Pending Orders",
-              path: "/sales/orders/pending",
-              icon: "MdHourglassEmpty",
-            },
+            // {
+            //   id: "pending-orders",
+            //   label: "Pending Orders",
+            //   path: "/sales/orders/pending",
+            //   icon: "MdHourglassEmpty",
+            // },
             {
               id: "new-order",
               label: "New Order",

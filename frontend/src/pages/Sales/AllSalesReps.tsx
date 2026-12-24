@@ -535,14 +535,16 @@ const stats = useMemo(() => {
             <label className="text-xs font-bold text-base-content/70 mb-1 block uppercase">Designation</label>
             <select className="select select-sm select-bordered w-full" value={filterDesignation} onChange={(e) => setFilterDesignation(e.target.value)}>
               <option value="All">All Roles</option><option value="Sales Executive">Sales Executive</option><option value="Senior Sales Executive">Senior Sales Executive</option>
+              <option value="Sales Manager">Sales Manager</option>
+              <option value="Team Lead">Team Lead</option>
             </select>
           </div>
-          <div>
+          {/* <div>
             <label className="text-xs font-bold text-base-content/70 mb-1 block uppercase">Team</label>
             <select className="select select-sm select-bordered w-full" value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)}>
               <option value="All">All Teams</option><option value="Alpha Squad">Alpha Squad</option><option value="Beta Force">Beta Force</option>
             </select>
-          </div>
+          </div> */}
           <div className="flex items-end gap-2">
             <button className="btn btn-sm btn-ghost flex-1" onClick={() => { setFilterStatus("All"); setFilterDesignation("All"); setFilterTeam("All"); }}>Reset</button>
             {/* <button className="btn btn-sm btn-primary flex-1" onClick={() => setShowFilters(false)}>Apply</button> */}
@@ -555,8 +557,8 @@ const stats = useMemo(() => {
         <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 mb-4 flex items-center justify-between shadow-sm animate-fade-in-up">
           <span className="text-sm font-semibold text-primary">{Object.keys(rowSelection).length} reps selected</span>
           <div className="flex gap-2">
-            <button className="btn btn-xs btn-primary" onClick={() => setBulkStatusModalOpen(true)}>Update Status</button>
-            <button className="btn btn-xs btn-outline bg-base-100" onClick={() => setBulkTeamModalOpen(true)}>Assign Team</button>
+            {/* <button className="btn btn-xs btn-primary" onClick={() => setBulkStatusModalOpen(true)}>Update Status</button>
+            <button className="btn btn-xs btn-outline bg-base-100" onClick={() => setBulkTeamModalOpen(true)}>Assign Team</button> */}
             <button className="btn btn-xs btn-error text-white" onClick={() => setBulkDeleteModalOpen(true)}>Delete</button>
           </div>
         </div>

@@ -14,12 +14,12 @@ import {
   MdFilterList,
   MdAdd,
   MdMoreVert,
-  MdRefresh,
+ 
   MdViewList,
   MdViewModule,
   MdClose,
   MdEdit,
-  MdContentCopy,
+  
   MdArchive,
   MdDelete,
   MdInventory,
@@ -125,15 +125,7 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
 
   const { products, fetchProducts, loading, error, setProducts, refreshProducts } =
     useProducts();
-  // const filteredProducts = useMemo(() => {
-  //   return products.filter(
-  //     (p) =>
-  //       (p.productName?.toLowerCase() || "").includes(search.toLowerCase()) ||
-  //       (p.productCode?.toLowerCase() || "").includes(search.toLowerCase()) ||
-  //       (p.sku?.toLowerCase() || "").includes(search.toLowerCase()) ||
-  //       (p.brand?.toLowerCase() || "").includes(search.toLowerCase()),
-  //   );
-  // }, [products, search]);
+  
   
   
   const filteredProducts = useMemo(() => {
@@ -670,12 +662,12 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
             >
               Change Status
             </button>
-            <button
+            {/* <button
               onClick={() => setBulkCategoryModalOpen(true)}
               className="btn btn-xs btn-outline bg-base-100"
             >
               Assign Category
-            </button>
+            </button> */}
             {/* <button className="btn btn-xs btn-outline bg-base-100">
               Export Selected
             </button> */}

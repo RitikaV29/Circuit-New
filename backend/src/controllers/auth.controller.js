@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 
@@ -118,9 +119,21 @@ const getSafeUser = (user, organization) => {
 // REGISTER COMPANY
 // ======================================================
 
+const supportsMongoTransactions = async () => {
+  try {
+    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+      return false;
+    }
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+    return Boolean(hello.setName || hello.msg === "isdbgrid");
+  } catch (_) {
+    return false;
+  }
+};
+
 exports.registerCompany = async (req, res) => {
-  const session =
-    await Organization.startSession();
+  let session = null;
+  let createdOrganizationId = null;
 
   try {
     const {
@@ -179,6 +192,14 @@ exports.registerCompany = async (req, res) => {
         organizationName.trim()
       );
 
+    if (!slug) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Organization name must contain valid alphanumeric characters.",
+      });
+    }
+
 
     // --------------------------------------------------
     // Check existing organization
@@ -226,89 +247,70 @@ exports.registerCompany = async (req, res) => {
     }
 
 
-    // --------------------------------------------------
-    // Transaction
-    // --------------------------------------------------
+    const organizationPayload = {
+      organizationName: organizationName.trim(),
+      ownerName: ownerName.trim(),
+      organizationEmail: normalizedOrganizationEmail,
+      ownerEmail: normalizedOwnerEmail,
+      slug,
+      registrationNumber: registrationNumber?.trim(),
+      phoneNumber: phoneNumber?.trim(),
+      address: {
+        addressLine: address.addressLine,
+        city: address.city,
+        state: address.state,
+        country: address.country,
+        pincode: address.pincode,
+      },
+      subscriptionStatus: "trial",
+    };
 
-    session.startTransaction();
+    const useTransaction = await supportsMongoTransactions();
+    let organization;
 
+    if (useTransaction) {
+      // --------------------------------------------------
+      // Transaction (replica set / mongos)
+      // --------------------------------------------------
+      session = await Organization.startSession();
+      session.startTransaction();
 
-    const [organization] =
-      await Organization.create(
+      [organization] = await Organization.create(
+        [organizationPayload],
+        { session }
+      );
+
+      await User.create(
         [
           {
-            organizationName:
-              organizationName.trim(),
-
-            ownerName:
-              ownerName.trim(),
-
-            organizationEmail:
-              normalizedOrganizationEmail,
-
-            ownerEmail:
-              normalizedOwnerEmail,
-
-            slug,
-
-            registrationNumber:
-              registrationNumber?.trim(),
-
-            phoneNumber:
-              phoneNumber?.trim(),
-
-            address: {
-              addressLine:
-                address.addressLine,
-
-              city:
-                address.city,
-
-              state:
-                address.state,
-
-              country:
-                address.country,
-
-              pincode:
-                address.pincode,
-            },
-
-            subscriptionStatus:
-              "trial",
+            name: ownerName.trim(),
+            email: normalizedOwnerEmail,
+            password,
+            organization: organization._id,
+            role: "owner",
           },
         ],
         { session }
       );
 
+      await session.commitTransaction();
+    } else {
+      // --------------------------------------------------
+      // Standalone MongoDB fallback with manual rollback
+      // --------------------------------------------------
+      organization = await Organization.create(organizationPayload);
+      createdOrganizationId = organization._id;
 
-    // --------------------------------------------------
-    // Create owner
-    // --------------------------------------------------
+      await User.create({
+        name: ownerName.trim(),
+        email: normalizedOwnerEmail,
+        password,
+        organization: organization._id,
+        role: "owner",
+      });
 
-    await User.create(
-      [
-        {
-          name: ownerName.trim(),
-
-          email:
-            normalizedOwnerEmail,
-
-          password,
-
-          organization:
-            organization._id,
-
-          slug,
-
-          role: "owner",
-        },
-      ],
-      { session }
-    );
-
-
-    await session.commitTransaction();
+      createdOrganizationId = null;
+    }
 
 
     logger.info(
@@ -339,8 +341,18 @@ exports.registerCompany = async (req, res) => {
 
 
   } catch (error) {
-
-    await session.abortTransaction();
+    if (session && session.inTransaction()) {
+      await session.abortTransaction();
+    } else if (createdOrganizationId) {
+      try {
+        await Organization.findByIdAndDelete(createdOrganizationId);
+      } catch (cleanupErr) {
+        logger.error("Failed to roll back organization after registration error", {
+          organizationId: createdOrganizationId.toString(),
+          error: cleanupErr.message,
+        });
+      }
+    }
 
     logger.error(
       "Register company error",
@@ -360,6 +372,13 @@ exports.registerCompany = async (req, res) => {
       });
     }
 
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
 
     return res.status(500).json({
       success: false,
@@ -369,9 +388,9 @@ exports.registerCompany = async (req, res) => {
 
 
   } finally {
-
-    await session.endSession();
-
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 

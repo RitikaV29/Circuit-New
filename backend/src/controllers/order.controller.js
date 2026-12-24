@@ -27,6 +27,52 @@ const generateOrderNumber = async (organizationId) => {
 };
 
 // ============================================================
+// Helper: Escape RegExp Special Characters
+// ============================================================
+
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// ============================================================
+// Helper: Resolve Product by ID, Code, SKU, or Name
+// ============================================================
+
+const resolveOrderItemProduct = async (item, organizationId) => {
+  if (item.productId) {
+    if (!mongoose.Types.ObjectId.isValid(item.productId)) {
+      throw new Error(`Invalid product ID: ${item.productId}`);
+    }
+    return Product.findOne({
+      _id: item.productId,
+      organization: organizationId,
+    });
+  }
+
+  const codeCandidate = String(item.productCode || item.sku || "").trim();
+  if (codeCandidate) {
+    const byCode = await Product.findOne({
+      organization: organizationId,
+      productCode: { $regex: `^${escapeRegex(codeCandidate)}$`, $options: "i" },
+    });
+    if (byCode) return byCode;
+  }
+
+  const nameCandidate = String(item.productName || item.product || "").trim();
+  if (nameCandidate) {
+    const byName = await Product.findOne({
+      organization: organizationId,
+      productName: { $regex: `^${escapeRegex(nameCandidate)}$`, $options: "i" },
+    });
+    if (byName) return byName;
+  }
+
+  if (!codeCandidate && !nameCandidate) {
+    throw new Error("Product ID, Product Code/SKU, or Product Name is required for every order item.");
+  }
+
+  return null;
+};
+
+// ============================================================
 // Helper: Validate Order Items
 // ============================================================
 
@@ -36,23 +82,11 @@ const validateOrderItems = async (items, organizationId) => {
   }
 
   for (const item of items) {
-    if (!item.productId) {
-      throw new Error("Product ID is required for every order item.");
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(item.productId)) {
-      throw new Error(`Invalid product ID: ${item.productId}`);
-    }
-
-    const product = await Product.findOne({
-      _id: item.productId,
-      organization: organizationId,
-    });
+    const product = await resolveOrderItemProduct(item, organizationId);
 
     if (!product) {
-      throw new Error(
-        `Product not found: ${item.productId}`
-      );
+      const refLabel = item.productId || item.productCode || item.sku || item.productName || item.product;
+      throw new Error(`Product not found: ${refLabel}`);
     }
 
     if (product.status !== "Active") {
@@ -61,13 +95,15 @@ const validateOrderItems = async (items, organizationId) => {
       );
     }
 
+    item.productId = product._id;
+
     // Auto-populate snapshot fields from product if missing
-    item.productName = item.productName || product.productName;
-    item.productCode = item.productCode || product.productCode || product.sku || "PROD";
-    item.sku = item.sku || product.sku || "";
+    item.productName = item.productName || item.product || product.productName;
+    item.productCode = item.productCode || product.productCode || item.sku || product.sku || "PROD";
+    item.sku = item.sku || product.sku || product.productCode || "";
     item.productType = item.productType || product.productType || "Other";
     item.unitPrice = Number(item.unitPrice ?? item.sellingPrice ?? item.price ?? product.sellingPrice ?? product.unitPrice ?? 0);
-    item.quantity = Number(item.quantity) || 1;
+    item.quantity = Number(item.quantity ?? item.qty) || 1;
     item.discountPct = Number(item.discountPct ?? item.discount ?? 0);
     item.taxPct = Number(item.taxPct ?? item.tax ?? 0);
 
@@ -109,6 +145,45 @@ exports.createOrder = async (req, res) => {
       ...req.body,
       organization: organizationId,
     };
+
+    // Accept frontend aliases consistently with updateOrder
+    if (orderData.orderStatus !== undefined && orderData.status === undefined) {
+      orderData.status = orderData.orderStatus;
+      delete orderData.orderStatus;
+    }
+    if (orderData.salesRep !== undefined && orderData.salesOwner === undefined) {
+      orderData.salesOwner = orderData.salesRep;
+      delete orderData.salesRep;
+    }
+    if (orderData.orderValue !== undefined && orderData.grandTotal === undefined) {
+      orderData.grandTotal = Number(orderData.orderValue);
+      delete orderData.orderValue;
+    }
+
+    // Build items array if a flat CSV/import payload provided product/sku directly
+    if ((!Array.isArray(orderData.items) || orderData.items.length === 0) && (orderData.product || orderData.productName || orderData.productCode || orderData.sku)) {
+      orderData.items = [
+        {
+          productName: orderData.productName || orderData.product,
+          productCode: orderData.productCode || orderData.sku,
+          sku: orderData.sku,
+          unitPrice: orderData.unitPrice ?? orderData.sellingPrice ?? orderData.price,
+          quantity: orderData.quantity ?? orderData.qty ?? 1,
+          discountPct: orderData.discountPct ?? orderData.discount ?? 0,
+          taxPct: orderData.taxPct ?? orderData.tax ?? 0,
+          lineTotal: orderData.lineTotal,
+        },
+      ];
+    }
+
+    // Normalize common import enum aliases
+    if (String(orderData.status || "").trim().toLowerCase() === "confirmed") {
+      orderData.status = "Approved";
+    }
+    const rawPayStatus = String(orderData.paymentStatus || "").trim().toLowerCase();
+    if (rawPayStatus === "failed" || rawPayStatus === "pending") {
+      orderData.paymentStatus = "Unpaid";
+    }
 
     // --------------------------------------------------------
     // Generate Order Number
@@ -217,7 +292,19 @@ exports.createOrder = async (req, res) => {
       error
     );
 
-    res.status(500).json({
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "An order with this order number already exists.",
+      });
+    }
+
+    const isClientError =
+      error.name === "ValidationError" ||
+      error.name === "CastError" ||
+      /Order must contain|Product|Invalid product/i.test(error.message || "");
+
+    res.status(isClientError ? 400 : 500).json({
       success: false,
       message:
         error.message ||

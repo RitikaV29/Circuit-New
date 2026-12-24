@@ -3,25 +3,7 @@ import { toast } from "react-toastify";
 
 import { useAuth } from "@/auth/useAuth";
 import { getAllProducts } from "@/services/productServices";
-import type { Product } from "@/type/salesProduct";
-import type { ColumnConfig } from "@/type/importExport.types";
-
-
-const productColumns: ColumnConfig[] = [
-  { key: "productName", label: "Product Name", required: true, type: "string" },
-  { key: "productCode", label: "Product Code", required: true, type: "string" },
-  { key: "sku", label: "SKU", type: "string" },
-  { key: "barcode", label: "Barcode", type: "string" }, // Added
-  { key: "productType", label: "Product Type", required: true, type: "string" }, // Changed from productGroup
-  { key: "softwareCategory", label: "Category", type: "string" }, // Changed from category
-  { key: "brand", label: "Brand", type: "string" }, // Added
-  { key: "sellingPrice", label: "Selling Price", type: "number" }, // Changed from unitPrice
-  { key: "costPrice", label: "Cost Price", type: "number" }, // Added
-  { key: "stockQuantity", label: "Stock Quantity", type: "number" }, // Added
-  { key: "reorderLevel", label: "Reorder Level", type: "number" }, // Added
-  { key: "stockStatus", label: "Stock Status", type: "string" }, // Added
-  { key: "status", label: "Status", type: "string" }, // Added
-];
+import { type Product, productColumns } from "@/type/salesProduct";
 
 export const useProducts = () => {
   const { auth } = useAuth();

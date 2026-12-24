@@ -90,17 +90,19 @@ export interface Product {
  export const productColumns: ColumnConfig[] = [
   { key: "productName", label: "Product Name", required: true, type: "string" },
   { key: "productCode", label: "Product Code", required: true, type: "string" },
-  { key: "sku", label: "SKU", type: "string" },
-  { key: "barcode", label: "Barcode", type: "string" }, // Added
-  { key: "productType", label: "Product Type", required: true, type: "string" }, // Changed from productGroup
-  { key: "softwareCategory", label: "Category", type: "string" }, // Changed from category
-  { key: "brand", label: "Brand", type: "string" }, // Added
-  { key: "sellingPrice", label: "Selling Price", type: "number" }, // Changed from unitPrice
-  { key: "costPrice", label: "Cost Price", type: "number" }, // Added
-  { key: "stockQuantity", label: "Stock Quantity", type: "number" }, // Added
-  { key: "reorderLevel", label: "Reorder Level", type: "number" }, // Added
-  { key: "stockStatus", label: "Stock Status", type: "string" }, // Added
-  { key: "status", label: "Status", type: "string" }, // Added
+  { key: "productType", label: "Product Type", required: true, type: "string" },
+  { key: "softwareCategory", label: "Category", type: "string" },
+  { key: "sellingPrice", label: "Selling Price", type: "number" },
+  { key: "costPrice", label: "Cost Price", type: "number" },
+  { key: "tax", label: "Tax", type: "number" },
+  { key: "discount", label: "Discount", type: "number" },
+  { key: "status", label: "Status", type: "string" },
+  { key: "version", label: "Version", type: "string" },
+  { key: "releaseChannel", label: "Release Channel", type: "string" },
+  { key: "licenseType", label: "License Type", type: "string" },
+  { key: "activationType", label: "Activation Type", type: "string" },
+  { key: "publishStatus", label: "Publish Status", type: "string" },
+  { key: "description", label: "Description", type: "string" },
 ];
 
 /* ─────────────────────────── types ─────────────────────────── */

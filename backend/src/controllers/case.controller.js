@@ -1,36 +1,37 @@
 const Case = require('../models/Case.model');
 const mongoose = require('mongoose');
-const { cloudinary, uploadBufferToCloudinary } = require("../config/cloudinary");
+
+const VALID_CASE_STATUSES = [
+  "Open",
+  "Assigned",
+  "In Progress",
+  "Waiting For Customer",
+  "Resolved",
+  "Closed",
+  "Escalated",
+];
+
+const sanitizeCasePayload = (rawBody = {}) => {
+  const caseData = { ...rawBody };
+
+  // Avoid Mongoose CastError on empty strings for optional ObjectId / Date fields
+  if (!caseData.product || String(caseData.product).trim() === "") {
+    delete caseData.product;
+  }
+  if (!caseData.dueDate || String(caseData.dueDate).trim() === "") {
+    delete caseData.dueDate;
+  }
+  if (!caseData.resolutionDate || String(caseData.resolutionDate).trim() === "") {
+    delete caseData.resolutionDate;
+  }
+
+  return caseData;
+};
+
 exports.createCase = async (req, res) => {
   try {
     const tenantId = req.organization._id;
-    const caseData = { ...req.body };
-    // Parse JSON fields received through FormData
-if (typeof caseData.timeline === "string") {
-  caseData.timeline = JSON.parse(caseData.timeline);
-}
-
-if (typeof caseData.comments === "string") {
-  caseData.comments = JSON.parse(caseData.comments);
-}
-const files = req.files || [];
-
-// Upload attachments to Cloudinary
-const uploadedAttachments = [];
-
-for (const file of files) {
-  const result = await uploadBufferToCloudinary(file.buffer, {
-    folder: "cases/attachments",
-    resource_type: "auto",
-  });
-
-  if (result && result.secure_url) {
-    uploadedAttachments.push(result.secure_url);
-  }
-}
-
-caseData.attachments = uploadedAttachments;
-
+    const caseData = sanitizeCasePayload(req.body);
 
     if (!caseData.caseNumber) {
       const count = await Case.countDocuments({ organization: tenantId });
@@ -38,11 +39,15 @@ caseData.attachments = uploadedAttachments;
     }
 
     if (!caseData.type) {
-      caseData.type = caseData.caseType || "Support";
+      caseData.type = caseData.caseType || "Support Request";
     }
 
-    if (!caseData.customer) {
-      caseData.customer = caseData.company || caseData.accountName || req.user?.name || "General Customer";
+    if (!caseData.customer || !mongoose.Types.ObjectId.isValid(caseData.customer)) {
+      return res.status(400).json({ success: false, message: "A valid customer account is required." });
+    }
+
+    if (caseData.product && !mongoose.Types.ObjectId.isValid(caseData.product)) {
+      return res.status(400).json({ success: false, message: "Invalid product ID format." });
     }
 
     if (caseData.priority) {
@@ -51,8 +56,9 @@ caseData.attachments = uploadedAttachments;
     }
 
     if (caseData.status) {
-      const s = String(caseData.status).toLowerCase();
-      caseData.status = s === "in progress" || s === "in-progress" ? "In Progress" : s === "closed" ? "Closed" : s === "resolved" ? "Resolved" : "Open";
+      const s = String(caseData.status).trim().toLowerCase().replace(/-/g, " ");
+      const matched = VALID_CASE_STATUSES.find((valid) => valid.toLowerCase() === s);
+      caseData.status = matched || "Open";
     }
 
     const newCase = new Case({
@@ -64,7 +70,10 @@ caseData.attachments = uploadedAttachments;
   } catch (error) {
     console.error("Create Case Error:", error);
     if (error.code === 11000) {
-      return res.status(400).json({ success: false, message: "A case with this number already exists." });
+      return res.status(409).json({ success: false, message: "A case with this number already exists." });
+    }
+    if (error.name === "ValidationError" || error.name === "CastError") {
+      return res.status(400).json({ success: false, message: error.message });
     }
     res.status(500).json({ success: false, message: "Failed to create case" });
   }
@@ -102,6 +111,76 @@ exports.getCaseById = async (req, res) => {
 
 
 
+// exports.updateCase = async (req, res) => {
+//   try {
+//     const tenantId = req.organization._id;
+
+//     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid case ID format",
+//       });
+//     }
+//     const updateData = sanitizeCasePayload(req.body);
+//     if (updateData.product && !mongoose.Types.ObjectId.isValid(updateData.product)) {
+//       return res.status(400).json({ success: false, message: "Invalid product ID format." });
+//     }
+//     const updatedCase = await Case.findOneAndUpdate(
+//       { _id: req.params.id, organization: tenantId },
+//       updateData,
+//       { new: true, runValidators: true }
+//     );
+//     if (!updatedCase) {
+//       return res.status(404).json({ success: false, message: "Case not found" });
+//     }
+
+//    const updateData = { ...req.body };
+
+// if (typeof updateData.attachments === "string") {
+//   updateData.attachments = JSON.parse(updateData.attachments);
+// }
+
+// const uploadedAttachments = [];
+
+// for (const file of req.files || []) {
+//   const result = await uploadBufferToCloudinary(file.buffer, {
+//     folder: "cases/attachments",
+//     resource_type: "auto",
+//   });
+
+//   if (result?.secure_url) {
+//     uploadedAttachments.push(result.secure_url);
+//   }
+// }
+
+// updateData.attachments = [
+//   ...(updateData.attachments || []),
+//   ...uploadedAttachments,
+// ];
+// if (updateData.status === "Resolved" && !caseDoc.resolutionDate) {
+//   updateData.resolutionDate = new Date();
+// }
+// if (updateData.status && updateData.status !== "Resolved") {
+//   updateData.resolutionDate = null;
+// }
+//     Object.assign(caseDoc, updateData);
+
+//     const updatedCase = await caseDoc.save();
+
+//     res.status(200).json({
+//       success: true,
+//       data: updatedCase,
+//       message: "Case updated successfully",
+//     });
+
+//   } catch (error) {
+//     console.error("Update Case Error:", error);
+//     if (error.name === "ValidationError" || error.name === "CastError") {
+//       return res.status(400).json({ success: false, message: error.message });
+//     }
+//     res.status(500).json({ success: false, message: "Failed to update case" });
+//   }
+// };
 exports.updateCase = async (req, res) => {
   try {
     const tenantId = req.organization._id;
@@ -113,6 +192,7 @@ exports.updateCase = async (req, res) => {
       });
     }
 
+    // Fetch existing case first
     const caseDoc = await Case.findOne({
       _id: req.params.id,
       organization: tenantId,
@@ -125,35 +205,76 @@ exports.updateCase = async (req, res) => {
       });
     }
 
-   const updateData = { ...req.body };
+    let updateData = sanitizeCasePayload(req.body);
 
-if (typeof updateData.attachments === "string") {
-  updateData.attachments = JSON.parse(updateData.attachments);
-}
+    updateData = parseJsonFields(updateData, [
+      "timeline",
+      "comments",
+      "attachments",
+    ]);
 
-const uploadedAttachments = [];
+    // Validate product
+    if (
+      updateData.product &&
+      !mongoose.Types.ObjectId.isValid(updateData.product)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID format.",
+      });
+    }
 
-for (const file of req.files || []) {
-  const result = await uploadBufferToCloudinary(file.buffer, {
-    folder: "cases/attachments",
-    resource_type: "auto",
-  });
+    // Normalize status and priority only when provided
+    if (updateData.status !== undefined) {
+      updateData.status = normalizeCaseStatus(updateData.status);
+    }
 
-  if (result?.secure_url) {
-    uploadedAttachments.push(result.secure_url);
-  }
-}
+    if (updateData.priority !== undefined) {
+      updateData.priority = normalizePriority(updateData.priority);
+    }
 
-updateData.attachments = [
-  ...(updateData.attachments || []),
-  ...uploadedAttachments,
-];
-if (updateData.status === "Resolved" && !caseDoc.resolutionDate) {
-  updateData.resolutionDate = new Date();
-}
-if (updateData.status && updateData.status !== "Resolved") {
-  updateData.resolutionDate = null;
-}
+    // Upload new attachments
+    const uploadedAttachments = [];
+
+    for (const file of req.files || []) {
+      const result = await uploadBufferToCloudinary(file.buffer, {
+        folder: "cases/attachments",
+        resource_type: "auto",
+      });
+
+      if (result?.secure_url) {
+        uploadedAttachments.push(result.secure_url);
+      }
+    }
+
+    // Preserve existing attachments if none were supplied
+    if (
+      updateData.attachments !== undefined ||
+      uploadedAttachments.length > 0
+    ) {
+      const existingAttachments = Array.isArray(updateData.attachments)
+        ? updateData.attachments
+        : caseDoc.attachments || [];
+
+      updateData.attachments = [
+        ...existingAttachments,
+        ...uploadedAttachments,
+      ];
+    }
+
+    // Handle resolution date
+    if (updateData.status === "Resolved" && !caseDoc.resolutionDate) {
+      updateData.resolutionDate = new Date();
+    }
+
+    if (
+      updateData.status !== undefined &&
+      updateData.status !== "Resolved"
+    ) {
+      updateData.resolutionDate = null;
+    }
+
+    // Apply updates
     Object.assign(caseDoc, updateData);
 
     const updatedCase = await caseDoc.save();
@@ -163,9 +284,19 @@ if (updateData.status && updateData.status !== "Resolved") {
       data: updatedCase,
       message: "Case updated successfully",
     });
-
   } catch (error) {
     console.error("Update Case Error:", error);
+
+    if (
+      error.name === "ValidationError" ||
+      error.name === "CastError" ||
+      error instanceof SyntaxError
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
 
     res.status(500).json({
       success: false,

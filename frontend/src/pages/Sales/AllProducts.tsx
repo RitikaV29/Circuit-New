@@ -209,6 +209,7 @@ const [warehouseFilter, setWarehouseFilter] = useState("All");
 
   const { handleImportSubmit } = importProductSubmit({
     slug: auth.slug,
+    onSuccess: refreshProducts,
     createProduct,
     setRefreshFlag,
   refreshProducts,

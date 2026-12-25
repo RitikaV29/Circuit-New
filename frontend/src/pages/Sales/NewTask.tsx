@@ -2,7 +2,7 @@ import React, { useState, useEffect ,useMemo, useRef} from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {  MdAttachment, MdDelete, MdCheckCircle } from "react-icons/md";
+import {  MdCheckCircle } from "react-icons/md";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
@@ -84,13 +84,23 @@ const [isSavingOption, setIsSavingOption] = useState(false);
   const [attachments, setAttachments] = useState<File[]>([]);
   const [assigneeSearch, setAssigneeSearch] = useState("");
   const { auth } = useAuth();
+  const role = auth?.user?.role?.toLowerCase();
+const isEmployee = role === "employee";
+
+const currentUserId = auth?.user?.userId;
+const currentUserName = auth?.user?.name;
+const slug = auth?.slug;
   const queryClient = useQueryClient();
 
-  const { data: repsData } = useQuery({
-    queryKey: ["salesReps", auth.slug],
-    queryFn: () => getSalesReps(auth.slug || "default-tenant"),
-  });
-
+  // const { data: repsData } = useQuery({
+  //   queryKey: ["salesReps", auth.slug],
+  //   queryFn: () => getSalesReps(auth.slug || "default-tenant"),
+  // });
+const { data: repsData } = useQuery({
+  queryKey: ["salesReps", slug],
+  queryFn: () => getSalesReps(slug || "default-tenant"),
+  enabled: !!slug,
+});
   const salesReps = useMemo(() => {
   return repsData?.data || [];
 }, [repsData]);
@@ -152,6 +162,13 @@ console.log(accounts)
       visibility: "Private"
     },
   });
+  useEffect(() => {
+  if (isEmployee && currentUserId) {
+    setValue("assignedTo", currentUserId, {
+      shouldValidate: true,
+    });
+  }
+}, [isEmployee, currentUserId, setValue]);
   const watchedMeetingMode = watch("meetingMode");
   const watchedStatus = watch("status");
   const watchedDueDate = watch("dueDate");
@@ -290,12 +307,21 @@ useEffect(() => {
     if (e.dataTransfer.files) setAttachments(prev => [...prev, ...Array.from(e.dataTransfer.files!)]);
   };
 
+  // const onSubmit = async (data: TaskFormValues) => {
+  //   setIsSubmitting(true);
+    
+  //   mutation.mutate(data);
+  // };
   const onSubmit = async (data: TaskFormValues) => {
-    setIsSubmitting(true);
-    // Note: File attachments are not sent as the backend endpoint does not currently support multipart/form-data.
-    // The 'attachments' field in the model expects URLs.
-    mutation.mutate(data);
+  setIsSubmitting(true);
+
+  const payload = {
+    ...data,
+    assignedTo: isEmployee ? currentUserId! : data.assignedTo,
   };
+
+  mutation.mutate(payload);
+};
  const handleAddRepOption = async (
   field: "team" | "salesTerritory"
 ) => {
@@ -454,47 +480,7 @@ useEffect(() => {
             </div>
             <div className="collapse-content overflow-visible pt-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* <div>
-                  <label className="label py-1"><span className="label-text font-medium">Assigned To *</span></label>
-                  <div className="dropdown dropdown-bottom w-full">
-                    <label tabIndex={0} className={`btn btn-outline bg-base-100 justify-start font-normal w-full ${errors.assignedTo ? "border-error" : "border-base-300"}`}>
-                     {salesReps.find((rep: any) => (rep.memberId?._id || rep.memberId || rep._id) === wAssignedTo)?.memberId?.name || wAssignedTo || "-Select Employee-"}
-                    </label>
-                    <div tabIndex={0} className="dropdown-content absolute left-0 top-full z-[9999] menu p-2 shadow bg-base-100 rounded-box w-full border border-base-300">
-                      <input 
-                        type="text" 
-                        placeholder="Search..." 
-                        className="input input-sm input-bordered w-full mb-2"
-                        value={assigneeSearch}
-                        onChange={e => setAssigneeSearch(e.target.value)}
-                      />
-                      <ul className="max-h-60 overflow-y-auto">
-                        {filteredReps.map((rep: any, idx: number) => {
-                          const repId = rep.memberId?._id || rep.memberId || rep._id || `rep-${idx}`;
-                          const repName = rep.memberId?.name || rep.name || "Sales Rep";
-                          return (
-                            <li key={repId}>
-                              <a
-                                onClick={() => {
-                                  setValue(
-                                    "assignedTo",
-                                    repId,
-                                    { shouldValidate: true }
-                                  );
-                                  (document.activeElement as HTMLElement)?.blur();
-                                }}
-                              >
-                                {repName}
-                              </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  </div>
-                  {errors.assignedTo && <span className="text-error text-xs">{errors.assignedTo.message}</span>}
-                </div>
-                 */}
+              {!isEmployee && (
                  <div ref={assignedToRef} className="relative w-full">
   <label className="label py-1">
     <span className="label-text font-medium">Assigned To *</span>
@@ -573,6 +559,7 @@ useEffect(() => {
     </span>
   )}
 </div>
+)}
                 <div>
                   <label className="label py-1"><span className="label-text font-medium">Assigned By</span></label>
                   <input type="text" className="input input-bordered w-full bg-base-200" value="Current Admin User" readOnly />
@@ -1016,8 +1003,13 @@ useEffect(() => {
               <div>
                 <span className="text-xs text-base-content/60 uppercase font-semibold">Assigned To</span>
                 <p className="font-medium text-base-content mt-1">
-                  {salesReps.find((rep: any) => (rep.memberId?._id || rep.memberId || rep._id) === wAssignee)?.memberId?.name || wAssignee || "Unassigned"}
-                </p>
+  {isEmployee
+    ? currentUserName || "Current User"
+    : selectedRep?.memberId?.name ||
+      selectedRep?.name ||
+      wAssignee ||
+      "Unassigned"}
+</p>
               </div>
 
               <div>

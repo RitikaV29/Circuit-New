@@ -357,19 +357,21 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               label: "All Tasks",
               path: "/sales/tasks",
               icon: "MdTask",
+              roles:["admin","owner","manager"]
+            },
+            {
+              id: "my-sales-tasks",
+              label: "My Tasks",
+              path: "/sales/tasks",
+              icon: "MdAssignment",
+               roles:["employee"]
             },
             {
               id: "new-sales-task",
               label: "New Task",
               path: "/sales/tasks/new",
               icon: "MdAdd",
-            },
-            {
-              id: "my-sales-tasks",
-              label: "My Tasks",
-              path: "/sales/employee/tasks",
-              icon: "MdAssignment",
-            },
+            }
           ],
         },
         {

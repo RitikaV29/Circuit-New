@@ -37,7 +37,18 @@ import { PageHeader, StatsGrid } from "@/components/common";
 
 import SalesEditTaskModal from "@/components/sales/SalesEditTaskModal";
 import { getAllAccounts } from "@/services/salesService";
-
+const taskTypes = [
+  "Lead Follow-up",
+  "Client Meeting",
+  "Demo",
+  "Quotation",
+  "Proposal Submission",
+  "Contract Negotiation",
+  "Payment Collection",
+  "Upselling",
+  "Customer Visit",
+  "Other",
+];
 const taskColumns: ColumnConfig[] = [
   { key: "id", label: "Task ID", type: "string" },
   { key: "title", label: "Task Title", required: true, type: "string" },
@@ -106,6 +117,11 @@ attachments: any[];
 export default function SalesTasksList() {
   const navigate = useNavigate();
   const { auth } = useAuth();
+  const role = auth?.user?.role?.toLowerCase();
+const isEmployee = role === "employee";
+
+const currentUserId = auth?.user?.userId;
+const currentUserName = auth?.user?.name;
   const queryClient = useQueryClient();
   
   // State
@@ -167,28 +183,7 @@ const [taskToDelete, setTaskToDelete] = useState<SalesTask | null>(null);
     });
   }, [salesReps, assigneeSearch]);
 
-  // const tasks = useMemo(() => {
-  //   return (data?.data || []).map((t: any) => ({
-  //     id: t._id || t.id,
-  //     title: t.title,
-  //     customer: t.customer || "Unknown",
-  //     assignedTo: t.assignedTo || "Unassigned",
-  //     type: t.type || "Other",
-  //     priority: t.priority || "Medium",
-  //     status: t.status || "Pending",
-  //     dealValue: t.expectedDealValue || 0,
-  //     stage: t.opportunityStage || "N/A",
-  //     startDate: t.startDate ? new Date(t.startDate).toISOString().split("T")[0] : "",
-  //     dueDate: t.dueDate ? new Date(t.dueDate).toISOString().split("T")[0] : "",
-  //     followUpDate: t.followUpDate ? new Date(t.followUpDate).toISOString().split("T")[0] : "",
-  //     progress: t.progress || 0,
-  //     createdAt: t.createdAt,
-  //     updatedAt: t.updatedAt,
-  //     completionNotes: t.completionNotes,
-  //   }));
-  // }, [data]);
-
-  // Mutations
+ 
 
   const { data: accountsData, isLoading: accountsLoading } = useQuery({
   queryKey: ["accounts", auth.slug],
@@ -556,7 +551,7 @@ console.log(data?.data);
     const payload = {
       title: taskToEdit.title,
       customer: taskToEdit.customer,
-      assignedTo: taskToEdit.assignedTo,
+     ...(!isEmployee && { assignedTo: taskToEdit.assignedTo }),
       type: taskToEdit.type,
       priority: taskToEdit.priority,
       status: taskToEdit.status,
@@ -690,7 +685,7 @@ const handleDelete = async () => {
       
       {/* ── Header ── */}
       <PageHeader
-        title="Sales Tasks"
+       title={isEmployee ? "My Tasks" : "Sales Tasks"}
         breadcrumbs={[
           { label: "Dashboard" },
           { label: "Sales" },
@@ -771,20 +766,25 @@ const handleDelete = async () => {
       {/* ── Filters Panel ── */}
       {showFilters && (
         <div className="bg-base-100 border border-base-300 rounded-xl p-5 mb-4 grid grid-cols-1 md:grid-cols-4 gap-4 shadow-sm animate-fade-in-down">
-          <div>
-            <label className="text-xs font-semibold text-base-content/70 mb-1 block">Task Type</label>
-          <select
- className="select select-sm select-bordered w-full"
- value={filterType}
- onChange={(e)=>setFilterType(e.target.value)}
-><option>All</option>
+       <div>
+  <label className="text-xs font-semibold text-base-content/70 mb-1 block">
+    Task Type
+  </label>
 
-{[...new Set(tasks.map(t => t.type))].map((type) => (
-  <option key={String(type)} value={String(type)}>
-    {String(type)}
-  </option>
-))}</select>
-          </div>
+  <select
+    className="select select-sm select-bordered w-full"
+    value={filterType}
+    onChange={(e) => setFilterType(e.target.value)}
+  >
+    <option value="All">All Types</option>
+
+    {taskTypes.map((type) => (
+      <option key={type} value={type}>
+        {type}
+      </option>
+    ))}
+  </select>
+</div>
           <div>
             <label className="text-xs font-semibold text-base-content/70 mb-1 block">Status</label>
          <select
@@ -800,6 +800,7 @@ const handleDelete = async () => {
   <option value="Cancelled">Cancelled</option>
 </select>
           </div>
+          {!isEmployee && (
           <div>
             <label className="text-xs font-semibold text-base-content/70 mb-1 block">Assigned To</label>
         <select
@@ -820,6 +821,7 @@ const handleDelete = async () => {
 
 </select>
           </div>
+          )}
           <div className="flex items-end gap-2">
            
       <button
@@ -850,7 +852,7 @@ const handleDelete = async () => {
       )} */}
 
       {/* ── Bulk Actions Bar ── */}
-      {Object.keys(rowSelection).length > 0 && view === "table" && (
+      {/* {Object.keys(rowSelection).length > 0 && view === "table" && (
         <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 mb-4 flex items-center justify-between shadow-sm animate-fade-in-up">
           <span className="text-sm font-semibold text-primary">{Object.keys(rowSelection).length} tasks selected</span>
           <div className="flex gap-2">
@@ -859,8 +861,42 @@ const handleDelete = async () => {
             <button className="btn btn-xs btn-error text-white" onClick={() => setBulkDeleteModalOpen(true)}><MdDelete /> Delete</button>
           </div>
         </div>
+      )} */}
+{/* ── Bulk Actions Bar ── */}
+{Object.keys(rowSelection).length > 0 && view === "table" && (
+  <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 mb-4 flex items-center justify-between shadow-sm animate-fade-in-up">
+    <span className="text-sm font-semibold text-primary">
+      {Object.keys(rowSelection).length} tasks selected
+    </span>
+
+    <div className="flex gap-2">
+      {!isEmployee && (
+        <button
+          className="btn btn-xs btn-outline bg-base-100"
+          onClick={() => setBulkAssignModalOpen(true)}
+        >
+          <MdAssignmentInd /> Assign Employee
+        </button>
       )}
 
+      <button
+        className="btn btn-xs btn-primary"
+        onClick={() => setBulkStatusModalOpen(true)}
+      >
+        Change Status
+      </button>
+
+      {!isEmployee && (
+        <button
+          className="btn btn-xs btn-error text-white"
+          onClick={() => setBulkDeleteModalOpen(true)}
+        >
+          <MdDelete /> Delete
+        </button>
+      )}
+    </div>
+  </div>
+)}
       {/* ── Main Content Area ── */}
       {isLoading ? (
         <div className="flex-1 flex flex-col justify-center items-center h-full space-y-4">
@@ -1026,7 +1062,14 @@ const handleDelete = async () => {
             {/* Quick Actions */}
             <div className="flex gap-2 pb-6 border-b border-base-200">
               <button className="btn btn-sm btn-success text-white flex-1 gap-2" onClick={() => selectedTask && handleStatusChange(selectedTask.id, "Completed")}><MdOutlineCheckCircle /> Mark Complete</button>
-              <button className="btn btn-sm btn-outline flex-1" onClick={() => setBulkAssignModalOpen(true)}>Reassign</button>
+             {!isEmployee && (
+  <button
+    className="btn btn-sm btn-outline flex-1"
+    onClick={() => setBulkAssignModalOpen(true)}
+  >
+    Reassign
+  </button>
+)}
               <button className="btn btn-sm btn-outline flex-1" onClick={() => { setNewFollowUpDate(selectedTask?.followUpDate || ""); setFollowUpModalOpen(true); }}><MdEvent /> Follow-up</button>
             </div>
 
@@ -1312,6 +1355,7 @@ const handleDelete = async () => {
         </div>
       </dialog> */}
       <SalesEditTaskModal
+      isEmployee={isEmployee}
   editModalOpen={editModalOpen}
   taskToEdit={taskToEdit}
   setTaskToEdit={setTaskToEdit}

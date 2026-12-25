@@ -33,6 +33,7 @@ type EditTaskData = SalesTask & {
 };
 
 interface Props {
+  isEmployee: boolean;
   editModalOpen: boolean;
   taskToEdit: EditTaskData | null;
   setTaskToEdit: React.Dispatch<React.SetStateAction<SalesTask | null>>;
@@ -47,6 +48,7 @@ interface Props {
 }
 
 const SalesEditTaskModal: React.FC<Props> = ({
+  isEmployee,
   editModalOpen,
   taskToEdit,
   setTaskToEdit,
@@ -121,11 +123,7 @@ const SalesEditTaskModal: React.FC<Props> = ({
     }
   };
   console.log(accounts[0]);
-  //  const selectedRep = salesReps.find(
-  //   (rep) => rep.memberId?._id === taskToEdit?.assignedTo
-  // );
-  // console.log(selectedRep)
-  // const availableTeams = selectedRep?.team || [];
+  
 
   const selectedRep = salesReps.find((rep: any) => {
     const repId = rep.memberId?._id || rep.memberId || rep._id;
@@ -316,7 +314,8 @@ const SalesEditTaskModal: React.FC<Props> = ({
           </section>
 
         
-
+{!isEmployee && (
+  <>
           {/* ASSIGNMENT */}
           <section className="bg-base-200/40 border border-base-300 rounded-xl p-5">
             <h4 className="text-base font-semibold text-base-content mb-4 flex items-center gap-2">
@@ -512,6 +511,7 @@ const SalesEditTaskModal: React.FC<Props> = ({
               </div>
             </div>
           </section>
+          </>)}
 
           
 

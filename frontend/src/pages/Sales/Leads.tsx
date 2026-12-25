@@ -5,7 +5,7 @@ import {useNavigate} from 'react-router-dom'
 import * as z from "zod";
 import { MdSave } from "react-icons/md";
 import { toast } from "react-toastify";
-import { getSalesEmployees } from "@/services/memberService";
+
 import { useAuth } from "@/auth/useAuth";
 import { createLead } from "@/services/leadServices";
 import { PageHeader } from "@/components/common";
@@ -16,7 +16,7 @@ import { getSalesReps } from "@/services/salesRepServices";
 
 const leadSchema = z.object({
   // Ownership & Status
-  leadOwner: z.string().min(1, "Lead Owner is required"),
+ leadOwner: z.string().optional(),
   leadSource: z.string().optional(),
   customLeadSource: z.string().optional(),
   industry: z.string().optional(),
@@ -141,6 +141,9 @@ export default function Leads() {
 
   const { auth } = useAuth();
   const slug = auth?.slug;
+  const role = auth?.user?.role?.toLowerCase();
+  const isEmployee = role === "employee";
+const currentUserId = auth?.user?.userId;
 const emailRef = useRef<HTMLInputElement>(null);
   const {
     register,
@@ -154,22 +157,9 @@ const emailRef = useRef<HTMLInputElement>(null);
     defaultValues: defaultLeadValues,
   });
 
-  // useEffect(() => {
-  //   if (!slug) return;
-  //   const fetchOwners = async () => {
-  //     try {
-  //       const res = await getSalesEmployees(slug);
-  //       setOwners(res.data?.data || res.data || []);
-  //     } catch (err) {
-  //       console.error(err);
-  //     }
-  //   };
 
-  //   fetchOwners();
-  // }, [slug]);
-
-  useEffect(() => {
-  if (!slug) return;
+useEffect(() => {
+  if (!slug || isEmployee) return;
 
   const fetchOwners = async () => {
     try {
@@ -181,7 +171,7 @@ const emailRef = useRef<HTMLInputElement>(null);
   };
 
   fetchOwners();
-}, [slug]);
+}, [slug, isEmployee]);
   const watchLeadSource = watch("leadSource");
   const watchIndustry = watch("industry");
   const watchCountryCode = watch("countryCode");
@@ -204,27 +194,12 @@ const emailRef = useRef<HTMLInputElement>(null);
     setIsSubmitting(true);
 
     try {
-      // const payload = {
-      //   ...data,
-      //   leadOwner: data.leadOwner,
-
-      //   leadSource:
-      //     data.leadSource === "Other" ? data.customLeadSource : data.leadSource,
-
-      //   industry:
-      //     data.industry === "Other" ? data.customIndustry : data.industry,
-
-      //   countryCode:
-      //     data.countryCode === "Other"
-      //       ? data.customCountryCode
-      //       : data.countryCode,
-
-      //   country: data.country || undefined,
-      // };
+    
+     
 const payload = {
   ...data,
 
-  leadOwner: data.leadOwner,
+ leadOwner: isEmployee ? currentUserId : data.leadOwner,
 
   // Keep enum value as Other
   leadSource: data.leadSource || undefined,
@@ -291,6 +266,11 @@ const selectedOwner = owners.find((rep: any) => {
 
 const selectedOwnerName =
   selectedOwner?.memberId?.name || selectedOwner?.name;
+  const currentUserName = auth?.user?.name;
+
+const displayOwnerName = isEmployee
+  ? currentUserName
+  : selectedOwnerName;
   if (!slug) {
     return (
       <div className="min-h-screen bg-base-200 p-4 flex items-center justify-center font-sans">
@@ -335,6 +315,7 @@ const selectedOwnerName =
               1. Lead Ownership & Details
             </div>
             <div className="collapse-content pt-3 px-3.5 space-y-3">
+              {!isEmployee &&(
               <FormRow
                 label="Lead Owner"
                 required
@@ -381,7 +362,7 @@ const selectedOwnerName =
   })}
 </select>
               </FormRow>
-
+)}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <FormRow label="Lead Source">
                   <select
@@ -730,8 +711,8 @@ const selectedOwnerName =
                   Lead Owner
                 </span>
                 <p className="font-medium text-xs mt-0.5 truncate">
-                  {/* {selectedOwner ? selectedOwner.name : "—"} */}
-                    {selectedOwnerName || "—"}
+                 
+                   {displayOwnerName || "—"}
 
                 </p>
               </div>

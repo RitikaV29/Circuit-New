@@ -3,11 +3,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useNavigate } from "react-router-dom";
-import { MdSave, MdBusiness, MdDelete } from "react-icons/md";
+import { MdSave, MdBusiness} from "react-icons/md";
 import { toast } from "react-toastify";
 import { createAccount } from "@/services/salesService";
 import { useAuth } from "@/auth/useAuth";
-import { getSalesEmployees } from "@/services/memberService";
+
 import { PageHeader } from "@/components/common";
 import { getSalesReps } from "@/services/salesRepServices";
 
@@ -19,7 +19,8 @@ const COUNTRIES = [
 /* ─────────────────────────── Zod Schema ─────────────────────────── */
 const accountSchema = z.object({
   // Ownership & Organization
-  accountOwner: z.string().min(1, "Account Owner is required"),
+  // accountOwner: z.string().min(1, "Account Owner is required"),
+  accountOwner: z.string().optional(),
   parentAccount: z.string().optional(),
   accountName: z.string().min(1, "Account Name is required"),
   accountType: z.enum(["Individual", "Business", "Enterprise", "Distributor", "Retailer", "Partner"]).default("Business"),
@@ -106,9 +107,10 @@ export default function NewAccountForm() {
  const {auth}=useAuth();
   const slug=auth?.slug;
   
- 
+ const role = auth?.user?.role?.toLowerCase();
+const isEmployee = role === "employee";
   useEffect(() => {
-  if (!slug) return;
+  if (!slug || isEmployee) return;
 
   const fetchOwners = async () => {
     try {
@@ -121,7 +123,7 @@ export default function NewAccountForm() {
   };
 
   fetchOwners();
-}, [slug]);
+}, [slug , isEmployee]);
 if (!slug) {
     return null;
   }
@@ -129,7 +131,8 @@ if (!slug) {
   const onSubmit = async (data: AccountFormValues) => {
   setIsSubmitting(true);
 const payload = {
-  accountOwner: data.accountOwner,
+  // accountOwner: data.accountOwner,
+    ...(!isEmployee && { accountOwner: data.accountOwner }),
   accountName: data.accountName,
   accountType: data.accountType,
   industry: data.industry,
@@ -220,13 +223,8 @@ const payload = {
               1. Organization Details
             </div>
             <div className="collapse-content pt-5 space-y-4">
-              <FormRow label="Account Owner" required error={errors.accountOwner?.message}>
-                {/* <select {...register("accountOwner")} className={`select select-bordered w-full ${errors.accountOwner ? "select-error" : ""}`}>
-                  <option value="">-Select Owner-</option>
-                  {owners.map((o: any) => (
-                    <option key={o._id} value={o._id}>{o.name}</option>
-                  ))}
-                </select> */}
+              {/* <FormRow label="Account Owner" required error={errors.accountOwner?.message}>
+               
                 <select
   {...register("accountOwner")}
   className={`select select-bordered w-full ${
@@ -251,8 +249,41 @@ const payload = {
     );
   })}
 </select>
-              </FormRow>
-              
+              </FormRow> */}
+              {!isEmployee && (
+  <FormRow
+    label="Account Owner"
+    required
+    error={errors.accountOwner?.message}
+  >
+    <select
+      {...register("accountOwner")}
+      className={`select select-bordered w-full ${
+        errors.accountOwner ? "select-error" : ""
+      }`}
+    >
+      <option value="">-Select Owner-</option>
+
+      {owners.map((rep: any) => {
+        const member = rep.memberId || rep;
+
+        const memberId =
+          typeof member === "object" ? member?._id : member;
+
+        const memberName =
+          typeof member === "object" ? member?.name : rep.name;
+
+        if (!memberId) return null;
+
+        return (
+          <option key={memberId} value={memberId}>
+            {memberName || "Unknown"}
+          </option>
+        );
+      })}
+    </select>
+  </FormRow>
+)}
               <FormRow label="Account Name" required error={errors.accountName?.message}>
                 <input {...register("accountName")} className={`input input-bordered w-full ${errors.accountName ? 'input-error' : ''}`} placeholder="Company Inc." />
               </FormRow>

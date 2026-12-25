@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, FileText, Printer, CalendarCheck, CalendarX, Plane, Clock3, Timer,  List, GitBranch, Percent } from "lucide-react";
 import AttendanceStats from "@/components/sales/AttendanceStats";
-import AttendanceFilters from "@/components/sales/AttendanceFilters";
+
 import AttendanceTable from "@/components/sales/AttendanceTable";
 import AttendanceTimeline from "@/components/sales/AttendanceTimeline";
 import AttendanceDetailsDrawer from "../../../components/sales/AttendanceDetailsDrawer";

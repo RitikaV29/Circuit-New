@@ -12,38 +12,6 @@ import { useQuery } from "@tanstack/react-query";
 import { getSalesReps } from "@/services/salesRepServices";
 import { PageHeader } from "@/components/common";
 /* ─────────────────────────── Zod Schema ─────────────────────────── */
-// const contactSchema = z.object({
-//   // Personal Info
-//   firstName: z.string().min(1, "First Name is required"),
-//   lastName: z.string().min(1, "Last Name is required"),
-//   gender: z.string().optional(),
-//   dob: z.string().optional(),
-
-//   // Contact Info
-//   email: z.string().email("Valid email is required"),
-//   altEmail: z.string().email("Valid email").or(z.literal("")).optional(),
-//   phoneCountry: z.string().default("+1"),
-//   phoneNumber: z.string().min(5, "Valid phone number is required"),
-//   altPhoneNumber: z.string().optional(),
-
-//   // Professional Info
-//   company: z.string().optional(),
-//   department: z.string().optional(),
-//   designation: z.string().optional(),
-//   leadSource: z.string().optional(),
-//   assignedRep: z.string().min(1, "Assigned Rep is required"),
-//   status: z.enum(["Active", "Inactive", "Prospect", "Customer", "VIP", "Blocked"]).default("Active"),
-
-//   // Address Info
-//   addressLine1: z.string().optional(),
-//   addressLine2: z.string().optional(),
-//   city: z.string().optional(),
-//   state: z.string().optional(),
-//   postalCode: z.string().optional(),
-//   country: z.string().optional(),
-// });
-
-
 const contactSchema = z.object({
   firstName: z.string().min(1, "First Name is required"),
   lastName: z.string().min(1, "Last Name is required"),
@@ -68,7 +36,7 @@ const contactSchema = z.object({
 
   leadSource: z.string().optional(),
 
-  assignedRep: z.string().min(1, "Assigned Rep is required"),
+  assignedRep: z.string().optional(),
 
   status: z.enum([
     "Active",
@@ -125,7 +93,7 @@ const FormRow = ({ label, required, error, children }: { label: string, required
 
 /* ─────────────────────────── component ─────────────────────── */
 export default function NewContact() {
-  const navigate = useNavigate();
+
   const [isSubmitting, setIsSubmitting] = useState(false);
  
   const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<ContactFormValues>({
@@ -149,41 +117,41 @@ export default function NewContact() {
   const wAssignedRep = watch("assignedRep");
   const {auth}=useAuth();
   const slug=auth?.slug;
-    if (!slug) {
-    return null;
-  }
+  const role = auth?.user?.role?.toLowerCase();
+const isEmployee = role === "employee";
+const userId = auth?.user?.userId;
+const userName = auth?.user?.name;
+    
  console.log("🚀 SLUG in NewContact:", slug) ;
-    const { data: repsData } = useQuery({
-    queryKey: ["salesReps", auth.slug],
-    queryFn: () => getSalesReps(auth.slug || "default-tenant"),
-  });
+ const { data: repsData } = useQuery({
+  queryKey: ["salesReps", slug],
+  queryFn: () => getSalesReps(slug!),
+  enabled: !!slug && !isEmployee,
+});
 
-  const salesReps = useMemo(() => {
-    return repsData?.data || [];
-  }, [repsData]);
-console.log("Sales Reps:", salesReps);
-//  useEffect(() => {
-//      const fetchOwners = async () => {
-//        try {
-//          const res = await getSalesEmployees(slug);
-//          setOwners(res.data.data);
-//        } catch (err) {
-//          console.log(err);
-//        }
-//      };
- 
-//      fetchOwners();
-//    }, []);
-  //  const selectedOwner = salesReps.find((o: any) => o._id === wAssignedRep);
-  const selectedOwner = salesReps.find(
+const salesReps = useMemo(() => {
+  return repsData?.data || [];
+}, [repsData]);
+
+const selectedOwner = salesReps.find(
   (rep: any) => rep.memberId?._id === wAssignedRep
 );
  const onSubmit = async (data: ContactFormValues) => {
+    if (!slug) {
+    toast.error("Organization not found");
+    return;
+  }
+
+  if (!isEmployee && !data.assignedRep) {
+    toast.error("Please select an Assigned Rep");
+    return;
+  }
+
   setIsSubmitting(true);
 
   try {
     const payload = {
-      assignedRep: data.assignedRep,
+      ...(isEmployee ? {} : { assignedRep: data.assignedRep }),
 
       firstName: data.firstName,
       lastName: data.lastName,
@@ -407,7 +375,7 @@ reset({
                     <option>Website</option><option>Referral</option><option>Cold Call</option>
                   </select>
                 </FormRow>
-                <FormRow label="Assigned Rep" required error={errors.assignedRep?.message}>
+                {/* <FormRow label="Assigned Rep" required error={errors.assignedRep?.message}>
                   <select {...register("assignedRep")} className={`select select-bordered w-full ${errors.assignedRep ? 'select-error' : ''}`}>
                     <option value="">-Select Owner-</option>
                 
@@ -420,7 +388,32 @@ reset({
     </option>
   ))}
                    </select>
-                </FormRow>
+                </FormRow> */}
+                {!isEmployee && (
+  <FormRow
+    label="Assigned Rep"
+    required
+    error={!wAssignedRep ? errors.assignedRep?.message : undefined}
+  >
+    <select
+      {...register("assignedRep")}
+      className={`select select-bordered w-full ${
+        !wAssignedRep && errors.assignedRep ? "select-error" : ""
+      }`}
+    >
+      <option value="">-Select Owner-</option>
+
+      {salesReps.map((rep: any) => (
+        <option
+          key={rep.memberId?._id}
+          value={rep.memberId?._id}
+        >
+          {rep.memberId?.name}
+        </option>
+      ))}
+    </select>
+  </FormRow>
+)}
                 <FormRow label="Status">
                   <select {...register("status")} className="select select-bordered w-full">
                     <option value="Active">Active</option>
@@ -493,7 +486,9 @@ reset({
 
               <div>
                 <span className="text-xs text-base-content/60 uppercase font-semibold">Assigned Rep</span>
-                <p className="font-medium mt-1 truncate">  {selectedOwner?.memberId?.name || "Unassigned"}</p>
+                <p className="font-medium mt-1 truncate">  {isEmployee
+  ? userName || "You"
+  : selectedOwner?.memberId?.name || "Unassigned"}</p>
               </div>
             </div>
 

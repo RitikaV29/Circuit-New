@@ -25,8 +25,16 @@ const createAccount = async (req, res) => {
     } = req.body;
 
     const mongoose = require("mongoose");
-    const resolvedOwner = (accountOwner && mongoose.Types.ObjectId.isValid(accountOwner)) ? accountOwner : (req.user?._id || req.user?.userId);
+    // const resolvedOwner = (accountOwner && mongoose.Types.ObjectId.isValid(accountOwner)) ? accountOwner : (req.user?._id || req.user?.userId);
+const role = req.user?.role?.toLowerCase();
+const userId = req.user?._id || req.user?.userId;
 
+const resolvedOwner =
+  role === "employee"
+    ? userId
+    : accountOwner && mongoose.Types.ObjectId.isValid(accountOwner)
+      ? accountOwner
+      : userId;
     // Normalize accountType
     const validAccountTypes = ["Individual", "Partner", "Business", "Retailer", "Distributor", "Enterprise"];
     let resolvedAccountType = "Business";
@@ -135,32 +143,123 @@ const createAccount = async (req, res) => {
   }
 };
 
+// const getAllAccounts = async (req, res) => {
+//   const organizationId = req.organization._id;
+//   try {
+//     const accounts = await AccountModel.find({ organization: organizationId }).populate("accountOwner", "name email");
+//     return res.status(200).json({
+//       message: "Accounts retrieved successfully",
+//       data: accounts,
+//     });
+//   } catch (error) {
+//     console.error("Get All Accounts Error:", error);
+//     return res.status(500).json({
+//       message: "Server error while retrieving accounts",
+//       error: error.message,
+//     });
+//   }
+// };
+
+
 const getAllAccounts = async (req, res) => {
-  const organizationId = req.organization._id;
   try {
-    const accounts = await AccountModel.find({ organization: organizationId }).populate("accountOwner", "name email");
+    const organizationId = req.organization._id;
+
+    const userId = req.user.id || req.user._id;
+    const role = req.user.role?.toLowerCase();
+
+    const query = {
+      organization: organizationId,
+    };
+
+    // Employee can only see their own accounts
+    if (role === "employee") {
+      query.accountOwner = userId;
+    }
+
+    const accounts = await AccountModel.find(query)
+      .populate("accountOwner", "name email")
+      .sort({ createdAt: -1 });
+
     return res.status(200).json({
       message: "Accounts retrieved successfully",
       data: accounts,
     });
   } catch (error) {
     console.error("Get All Accounts Error:", error);
+
     return res.status(500).json({
       message: "Server error while retrieving accounts",
       error: error.message,
     });
   }
 };
+// const updateAccount = async (req, res) => {
+//   try {
+//    const organizationId = req.organization._id;
+//     const accountId = req.params.accountId;
+//     console.log("Update Account Request:", { organizationId, accountId, body: req.body });
+//     let account = await AccountModel.findOne({
+//       _id: accountId,
+//       organizationId,
+//     });
+
+//     if (!account) {
+//       return res.status(404).json({
+//         message: "Account not found",
+//       });
+//     }
+
+//     if (req.body.primaryContact?.phone) {
+//       req.body.primaryContact.phone = {
+//         countryCode:
+//           req.body.primaryContact.phone.countryCode || "+91",
+//         number: req.body.primaryContact.phone.number,
+//       };
+//     }
+
+//     // 📦 Update account
+//     account = await AccountModel.findByIdAndUpdate(
+//       accountId,
+//       {
+//         $set: req.body,
+//       },
+//       {
+//         new: true,
+//         runValidators: true,
+//       }
+//     );
+
+//     return res.status(200).json({
+//       message: "Account updated successfully",
+//       data: account,
+//     });
+//   } catch (error) {
+//     console.error("Update Account Error:", error);
+//     return res.status(500).json({
+//       message: "Server error while updating account",
+//     });
+//   }
+// };
 
 const updateAccount = async (req, res) => {
   try {
-   const organizationId = req.organization._id;
+    const organizationId = req.organization._id;
     const accountId = req.params.accountId;
-    console.log("Update Account Request:", { organizationId, accountId, body: req.body });
-    let account = await AccountModel.findOne({
+
+    const userId = req.user.id || req.user._id;
+    const role = req.user.role?.toLowerCase();
+
+    const query = {
       _id: accountId,
-      organizationId,
-    });
+      organization: organizationId,
+    };
+
+    if (role === "employee") {
+      query.accountOwner = userId;
+    }
+
+    let account = await AccountModel.findOne(query);
 
     if (!account) {
       return res.status(404).json({
@@ -176,17 +275,23 @@ const updateAccount = async (req, res) => {
       };
     }
 
-    // 📦 Update account
-    account = await AccountModel.findByIdAndUpdate(
-      accountId,
+    // Prevent changing ownership and organization through request body
+    const {
+      organization,
+      accountOwner,
+      ...updateData
+    } = req.body;
+
+    account = await AccountModel.findOneAndUpdate(
+      query,
       {
-        $set: req.body,
+        $set: updateData,
       },
       {
         new: true,
         runValidators: true,
       }
-    );
+    ).populate("accountOwner", "name email");
 
     return res.status(200).json({
       message: "Account updated successfully",
@@ -194,23 +299,65 @@ const updateAccount = async (req, res) => {
     });
   } catch (error) {
     console.error("Update Account Error:", error);
+
     return res.status(500).json({
       message: "Server error while updating account",
     });
   }
 };
 
+// const deleteAccount = async (req, res) => {
+//   try {
+//     const organizationId = req.organization._id;
+//     const accountId = req.params.accountId;
+
+//     // 🔍 Find account with multi-tenant check
+//     const account = await AccountModel.findOne({
+//       _id: accountId,
+//       organizationId,
+//     });
+
+//     if (!account) {
+//       return res.status(404).json({
+//         message: "Account not found",
+//       });
+//     }
+
+
+//     await AccountModel.deleteOne({
+//       _id: accountId,
+//       organizationId,
+//     });
+
+//     return res.status(200).json({
+//       message: "Account  deleted successfully",
+//     });
+//   } catch (error) {
+//     console.error("Delete Account Error:", error);
+//     return res.status(500).json({
+//       message: "Server error while deleting account",
+//     });
+//   }
+// };
 
 const deleteAccount = async (req, res) => {
   try {
     const organizationId = req.organization._id;
     const accountId = req.params.accountId;
 
-    // 🔍 Find account with multi-tenant check
-    const account = await AccountModel.findOne({
+    const userId = req.user.id || req.user._id;
+    const role = req.user.role?.toLowerCase();
+
+    const query = {
       _id: accountId,
-      organizationId,
-    });
+      organization: organizationId,
+    };
+
+    if (role === "employee") {
+      query.accountOwner = userId;
+    }
+
+    const account = await AccountModel.findOne(query);
 
     if (!account) {
       return res.status(404).json({
@@ -218,23 +365,19 @@ const deleteAccount = async (req, res) => {
       });
     }
 
-
-    await AccountModel.deleteOne({
-      _id: accountId,
-      organizationId,
-    });
+    await AccountModel.deleteOne(query);
 
     return res.status(200).json({
-      message: "Account  deleted successfully",
+      message: "Account deleted successfully",
     });
   } catch (error) {
     console.error("Delete Account Error:", error);
+
     return res.status(500).json({
       message: "Server error while deleting account",
     });
   }
 };
-
 
 
 module.exports = { createAccount, updateAccount,deleteAccount, getAllAccounts };

@@ -30,6 +30,9 @@ const isContact = type === "contact";
 const [owners, setOwners] = useState<any[]>([]);
   const {auth}=useAuth();
   const slug=auth?.slug;
+  const role = auth?.user?.role?.toLowerCase();
+
+const isEmployee = role === "employee";
 //  console.log("Drawer data:", data);
   // sync data when drawer opens
   // useEffect(() => {
@@ -55,8 +58,24 @@ useEffect(() => {
 
  
 }, [data, open, mode]);
+// useEffect(() => {
+//   if (!slug || !open) return;
+
+//   const fetchOwners = async () => {
+//     try {
+//       const res = await getSalesReps(slug);
+//       const reps = res.data?.data || res.data || [];
+//       setOwners(reps);
+//     } catch (err) {
+//       console.error("Failed to fetch sales reps:", err);
+//     }
+//   };
+
+//   fetchOwners();
+// }, [slug, open]);
+
 useEffect(() => {
-  if (!slug || !open) return;
+  if (!slug || !open || isEmployee) return;
 
   const fetchOwners = async () => {
     try {
@@ -69,8 +88,7 @@ useEffect(() => {
   };
 
   fetchOwners();
-}, [slug, open]);
-
+}, [slug, open, isEmployee]);
   if(!slug){
     return null;
   }
@@ -92,25 +110,50 @@ const handleSave = async () => {
   if(isSaving) return;
   try {
     setIsSaving(true);
-    const payload = isAccount
-      ? {
-          ...form,
-          accountOwner:
-            typeof form.accountOwner === "object"
-              ? form.accountOwner?._id
-              : form.accountOwner,
-          primaryContact: {
-            ...form.primaryContact,
-            phone: form.primaryContact?.phone,
-          },
-        }
-      : {
-          ...form,
-          phone: {
-            ...form.phone,
-          },
-        };
+    // const payload = isAccount
+    //   ? {
+    //       ...form,
+    //       accountOwner:
+    //         typeof form.accountOwner === "object"
+    //           ? form.accountOwner?._id
+    //           : form.accountOwner,
+    //       primaryContact: {
+    //         ...form.primaryContact,
+    //         phone: form.primaryContact?.phone,
+    //       },
+    //     }
+    //   : {
+    //       ...form,
+    //       phone: {
+    //         ...form.phone,
+    //       },
+    //     };
+const payload = isAccount
+  ? {
+      ...(isEmployee
+        ? (() => {
+            const { accountOwner, ...accountFields } = form;
+            return accountFields;
+          })()
+        : {
+            ...form,
+            accountOwner:
+              typeof form.accountOwner === "object"
+                ? form.accountOwner?._id
+                : form.accountOwner,
+          }),
 
+      primaryContact: {
+        ...form.primaryContact,
+        phone: form.primaryContact?.phone,
+      },
+    }
+  : {
+      ...form,
+      phone: {
+        ...form.phone,
+      },
+    };
     const api = isAccount ? updateAccount : updateContact;
 
     const res = await api(slug, form._id, payload);
@@ -133,6 +176,7 @@ const handleSave = async () => {
 
     onSave?.(updatedData);
     setEditMode(false);
+    onClose();
 
     toast.success(
       `${isAccount ? "Account" : "Contact"} updated successfully!`
@@ -226,6 +270,7 @@ return (
           {entitySchemas[type]?.map((field: any) => (
             <FieldEdit
               key={field.key}
+              isEmployee={isEmployee}
               fieldKey={field.key}
               label={field.label}
               value={getValue(form, field.key)}
@@ -247,10 +292,23 @@ return (
         <div className="p-3 border-t flex justify-end gap-2">
           <button
             className="btn btn-sm"
+            // onClick={() => {
+            //   setForm(data);
+            //   setEditMode(false);
+            // }}
             onClick={() => {
-              setForm(data);
-              setEditMode(false);
-            }}
+  setForm(
+    isAccount
+      ? {
+          ...data,
+          primaryContact: data?.primaryContact || {},
+          phone: data?.primaryContact?.phone || {},
+        }
+      : data || {}
+  );
+
+  setEditMode(false);
+}}
           >
             Cancel
           </button>
@@ -276,7 +334,7 @@ return (
   </div>
 );
 }
-function FieldEdit({fieldKey, label, value, editable, onChange,owners=[] }: any) {
+function FieldEdit({fieldKey, label, value, editable, onChange,owners=[],isEmployee=false }: any) {
  const isDateField =
   fieldKey === "dob" ||
   label === "Created At" ||
@@ -288,9 +346,18 @@ function FieldEdit({fieldKey, label, value, editable, onChange,owners=[] }: any)
 // const isOwnerField =
 //   fieldKey === "accountOwner.name" ||
 //   fieldKey === "assignedRep.name";
+const isAccountOwnerField = fieldKey === "accountOwner";
+const isOwnerEmailField = fieldKey === "accountOwner.email";
+const isAssignedRepField = fieldKey === "assignedRep";
+
 const isOwnerField =
-  fieldKey === "accountOwner" ||
-  fieldKey === "assignedRep";
+  isAccountOwnerField ||
+  isOwnerEmailField ||
+  isAssignedRepField;
+
+const showOwnerSelect =
+  (isAccountOwnerField && !isEmployee) ||
+  isAssignedRepField;
   // const displayValue =
   //   isDate && value
   //     ? new Date(value).toLocaleString("en-IN", {
@@ -303,30 +370,51 @@ const isOwnerField =
   //   : value;
 
   
+  // const displayValue = isOwnerField
+  // ?  fieldKey === "accountOwner.email"?typeof value === "object"
+  //   ? value?.name
+  //   : owners.find((rep: any) => {
+  //       const member = rep.memberId || rep;
+  //       const memberId =
+  //         typeof member === "object" ? member?._id : member;
+
+  //       return memberId === value;
+  //     })?.memberId?.name ||
+  //     owners.find((rep: any) => {
+  //       const member = rep.memberId || rep;
+  //       const memberId =
+  //         typeof member === "object" ? member?._id : member;
+
+  //       return memberId === value;
+  //     })?.name ||
+  //     "-"
+  // : isDateField && value
+  //   ? new Date(value).toLocaleDateString("en-IN", {
+  //       day: "2-digit",
+  //       month: "long",
+  //       year: "numeric",
+  //     })
+  //   : value;
   const displayValue = isOwnerField
-  ? typeof value === "object"
-    ? value?.name
-    : owners.find((rep: any) => {
-        const member = rep.memberId || rep;
-        const memberId =
-          typeof member === "object" ? member?._id : member;
-
-        return memberId === value;
-      })?.memberId?.name ||
-      owners.find((rep: any) => {
-        const member = rep.memberId || rep;
-        const memberId =
-          typeof member === "object" ? member?._id : member;
-
-        return memberId === value;
-      })?.name ||
-      "-"
+  ? fieldKey === "accountOwner.email"
+    ? value || "-"
+    : typeof value === "object"
+      ? value?.name || "-"
+      : owners.find((rep: any) => {
+          const member = rep.memberId || rep;
+          const memberId =
+            typeof member === "object" ? member?._id : member;
+          return memberId === value;
+        })?.memberId?.name ||
+        owners.find((rep: any) => {
+          const member = rep.memberId || rep;
+          const memberId =
+            typeof member === "object" ? member?._id : member;
+          return memberId === value;
+        })?.name ||
+        "-"
   : isDateField && value
-    ? new Date(value).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-      })
+    ? new Date(value).toLocaleDateString("en-IN")
     : value;
   const accountTypeOptions = [
     "Individual",
@@ -470,102 +558,92 @@ console.log("FIELD:", fieldKey, "VALUE:", value);
   </div>
 )} */}
 
-{editable ? (
-  isOwnerField ? (
-    <select
-      className="select w-full  outline-none font-medium"
-      value={
-        typeof value === "object"
-          ? value?._id || ""
-          : value || ""
-      }
-      onChange={(e) => {
-        const selectedRep = owners.find((rep: any) => {
-          const member = rep.memberId || rep;
-          const memberId =
-            typeof member === "object" ? member?._id : member;
-
-          return memberId === e.target.value;
-        });
-
-        const member = selectedRep?.memberId || selectedRep;
-        onChange?.(member);
-      }}
-    >
-      <option value="">Select Owner</option>
-
-      {owners.map((rep: any) => {
+{editable && showOwnerSelect ? (
+  <select
+    className="select w-full outline-none font-medium"
+    value={
+      typeof value === "object"
+        ? value?._id || ""
+        : value || ""
+    }
+    onChange={(e) => {
+      const selectedRep = owners.find((rep: any) => {
         const member = rep.memberId || rep;
         const memberId =
           typeof member === "object" ? member?._id : member;
-        const memberName =
-          typeof member === "object" ? member?.name : rep.name;
 
-        if (!memberId) return null;
+        return memberId === e.target.value;
+      });
 
-        return (
-          <option key={memberId} value={memberId}>
-            {memberName || "Unknown"}
-          </option>
-        );
-      })}
-    </select>
-  ) : isSelect ? (
+      const member = selectedRep?.memberId || selectedRep;
+      onChange?.(member);
+    }}
+  >
+    <option value="">Select Owner</option>
+
+    {owners.map((rep: any) => {
+      const member = rep.memberId || rep;
+      const memberId =
+        typeof member === "object" ? member?._id : member;
+      const memberName =
+        typeof member === "object" ? member?.name : rep.name;
+
+      if (!memberId) return null;
+
+      return (
+        <option key={memberId} value={memberId}>
+          {memberName || "Unknown"}
+        </option>
+      );
+    })}
+  </select>
+) : editable && !isOwnerField ? (
+  isSelect ? (
     <select
-      className=" select w-full mt-1  outline-none font-medium"
+      className="select w-full mt-1 outline-none font-medium"
       value={value || ""}
       onChange={(e) => onChange?.(e.target.value)}
     >
       <option value="">Select {label}</option>
 
-      {/* {getOptions().map((option: string) => (
+      {getOptions().map((option: string) => (
         <option key={option} value={option}>
           {option}
         </option>
-      ))} */}
-
-      {getOptions().map((option: string) => (
-  <option key={option} value={option}>
-    {option}
-  </option>
-))}
+      ))}
     </select>
   ) : (
-  <input
-  type={
-    fieldKey === "dob"
-      ? "date"
-      : isPhoneField
-      ? "tel"
-      : "text"
-  }
-  maxLength={isPhoneField ? 10 : undefined}
-  inputMode={isPhoneField ? "numeric" : undefined}
-  className="w-full bg-transparent outline-none font-medium"
-  value={
-    fieldKey === "dob" && value
-      ? new Date(value).toISOString().split("T")[0]
-      : value ?? ""
-  }
-  onChange={(e) => {
-    const newValue = isPhoneField
-      ? e.target.value.replace(/\D/g, "").slice(0, 10)
-      : e.target.value;
+    <input
+      type={
+        fieldKey === "dob"
+          ? "date"
+          : isPhoneField
+          ? "tel"
+          : "text"
+      }
+      maxLength={isPhoneField ? 10 : undefined}
+      inputMode={isPhoneField ? "numeric" : undefined}
+      className="w-full bg-transparent outline-none font-medium"
+      value={
+        fieldKey === "dob" && value
+          ? new Date(value).toISOString().split("T")[0]
+          : value ?? ""
+      }
+      onChange={(e) => {
+        const newValue = isPhoneField
+          ? e.target.value.replace(/\D/g, "").slice(0, 10)
+          : e.target.value;
 
-    onChange?.(newValue);
-  }}
-/>
+        onChange?.(newValue);
+      }}
+    />
   )
 ) : (
-  // <div className="font-medium break-words">
-  //   {displayValue?.name || displayValue || "-"}
-  // </div>
   <div className="font-medium break-words">
-  {typeof value === "object"
-    ? value?.name || "-"
-    : displayValue || "-"}
+    {typeof displayValue === "object"
+      ? displayValue?.name || "-"
+      : displayValue || "-"}
+  </div>
+)}
 </div>
 )}
-    </div>
-  );
-}

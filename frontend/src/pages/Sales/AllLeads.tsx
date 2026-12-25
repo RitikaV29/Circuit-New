@@ -18,14 +18,12 @@ import {
   MdClose,
   MdEdit,
   MdDelete,
-  MdPhone,
-  MdEmail,
-  MdBusiness,
+ 
   MdTimeline,
-  MdNotes,
+
   MdPerson,
   MdAdd,
-  MdDownload,
+
 } from "react-icons/md";
 import { deleteLead, getLeads, updateLead, convertLeadToCustomer, bulkDeleteLeads } from "@/services/leadServices";
 import { useAuth } from "@/auth/useAuth";
@@ -34,35 +32,7 @@ import {PageHeader ,StatsGrid,} from "@/components/common";
 import { getSalesReps } from "@/services/salesRepServices";
 
 /* ─────────────────────────── types ─────────────────────────── */
-// export interface Lead {
-//   _id: string;
-//   firstName: string;
-//   lastName: string;
-//   companyName: string;
-//   email: string;
-//   phoneNumber: string;
-//   leadOwner:
-//     | string
-//     | {
-//         _id: string;
-//         name: string;
-//         email: string;
-//       };
-//   leadSource: string;
-//   industry: string;
-//   leadStatus:
-//     | "New"
-//     | "Contacted"
-//     | "Qualified"
-//     | "Proposal Sent"
-//     | "Negotiation"
-//     | "Won"
-//     | "Lost";
-//   priority: "Low" | "Medium" | "High" | "Urgent";
-//   createdAt: string;
-//   lastContacted: string;
-//   value?: number;
-// }
+
 
 export interface Lead {
   _id: string;
@@ -177,6 +147,7 @@ const COUNTRIES = [
 export default function AllLeads() {
   const navigate = useNavigate();
 const [isLeadMenuOpen, setIsLeadMenuOpen] = useState(false);
+const [isSaving, setIsSaving] = useState(false);
   // State
   const [statusFilter, setStatusFilter] = useState("All");
 const [sourceFilter, setSourceFilter] = useState("All");
@@ -198,9 +169,12 @@ const [ownerFilter, setOwnerFilter] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
   const { auth } = useAuth();
   const slug = auth?.slug;
-   const { data: repsData } = useQuery({
-  queryKey: ["salesReps", auth.slug],
-  queryFn: () => getSalesReps(auth.slug || "default-tenant"),
+  const role = auth?.user?.role?.toLowerCase();
+const isEmployee = role === "employee";
+  const { data: repsData } = useQuery({
+  queryKey: ["salesReps", slug],
+  queryFn: () => getSalesReps(slug!),
+  enabled: !!slug && !isEmployee,
 });
 
 const salesReps = useMemo(() => {
@@ -268,30 +242,11 @@ console.log("Sales Reps:", salesReps);
     }
   };
 
-  // const handleUpdateLead = async () => {
-  //   try {
-  //     if (!selectedLead?._id) return;
-
-  //     const res = await updateLead(selectedLead._id, editData as any, slug || "");
-
-  //     const updatedLead = res.data as unknown as Lead;
-
-  //     setLeads((prev) =>
-  //       prev.map((lead) => (lead._id === updatedLead._id ? updatedLead : lead)),
-  //     );
-
-  //     setSelectedLead(updatedLead);
-  //     setIsEditing(false);
-
-  //     toast.success("Lead updated successfully");
-  //   } catch (error) {
-  //     console.error(error);
-  //     toast.error("Failed to update lead");
-  //   }
-  // };
-  
   
   const handleUpdateLead = async () => {
+      if (isSaving) return;
+
+  setIsSaving(true);
   try {
     if (!selectedLead?._id) return;
 
@@ -342,6 +297,9 @@ console.log("Sales Reps:", salesReps);
           ? editData.customCountry?.trim()
           : "",
     };
+    if (isEmployee) {
+  delete payload.leadOwner;
+}
 
     const res = await updateLead(
       selectedLead._id,
@@ -359,6 +317,7 @@ console.log("Sales Reps:", salesReps);
 
     setSelectedLead(updatedLead);
     setEditData(updatedLead);
+    setSelectedLead(null);
     setIsEditing(false);
 
     toast.success("Lead updated successfully");
@@ -367,6 +326,8 @@ console.log("Sales Reps:", salesReps);
     toast.error(
       error.response?.data?.message || "Failed to update lead"
     );
+  }finally {
+    setIsSaving(false);
   }
 };
 // const startEditingLead = (lead: Lead) => {
@@ -547,41 +508,35 @@ const handleConvertToCustomer = async (leadToConvert: Lead | null) => {
       }),
     
       
-//       columnHelper.accessor("leadOwner", {
-//   header: "Owner",
-//   cell: (info) => {
-//     const owner = info.getValue();
 
-//     return (
-//       <span className="text-xs">
-//         {typeof owner === "string" ? owner : owner?.name || "N/A"}
-//       </span>
-//     );
-//   },
-// }),
-columnHelper.accessor("leadOwner", {
-  header: "Owner",
-  cell: (info) => {
-    const owner = info.getValue();
+...(!isEmployee
+  ? [
+      columnHelper.accessor("leadOwner", {
+        header: "Owner",
+        cell: (info) => {
+          const owner = info.getValue();
 
-    const ownerId =
-      typeof owner === "string" ? owner : owner?._id;
+          const ownerId =
+            typeof owner === "string" ? owner : owner?._id;
 
-    const ownerName =
-      typeof owner === "object" && owner?.name
-        ? owner.name
-        : salesReps.find(
-  (rep: any) =>
-    String(rep.memberId?._id || rep.memberId) === String(ownerId)
-)?.memberId?.name;
+          const ownerName =
+            typeof owner === "object" && owner?.name
+              ? owner.name
+              : salesReps.find(
+                  (rep: any) =>
+                    String(rep.memberId?._id || rep.memberId) ===
+                    String(ownerId)
+                )?.memberId?.name;
 
-    return (
-      <span className="text-xs">
-        {ownerName || "N/A"}
-      </span>
-    );
-  },
-}),
+          return (
+            <span className="text-xs">
+              {ownerName || "N/A"}
+            </span>
+          );
+        },
+      }),
+    ]
+  : []),
       
       columnHelper.accessor("createdAt", {
         header: "Created",
@@ -655,7 +610,7 @@ columnHelper.accessor("leadOwner", {
   ),
 }),
     ],
-    [navigate, salesReps],
+    [navigate, salesReps,isEmployee],
    );
 
   const filteredLeads = useMemo(() => {
@@ -736,7 +691,7 @@ columnHelper.accessor("leadOwner", {
     
 
       <PageHeader
-      title="All Leads"
+   title={isEmployee ? "My Leads" : "All Leads"}
       breadcrumbs={[
         { label: "Dashboard" },
         { label: "Sales" },
@@ -750,7 +705,7 @@ columnHelper.accessor("leadOwner", {
       onRefresh={handleRefresh}
       actions={[
         {
-          label: "Add Leadas",
+          label: "Add Leads",
           icon: <MdAdd size={16} />,
           variant: "primary",
           onClick: () => navigate("/sales/leads/new"),
@@ -846,35 +801,12 @@ columnHelper.accessor("leadOwner", {
                     <option value="Trade Show">Trade Show</option>
                   </select>
                             </div>
+                            {!isEmployee && (
                             <div>
                               <label className="text-xs font-bold text-base-content/70 mb-1 block uppercase">
                                 Lead Owner
                               </label>
-                            {/* <select
-                    className="select select-sm select-bordered w-full"
-                    value={ownerFilter}
-                    onChange={(e) => setOwnerFilter(e.target.value)}
-                  >
-                    <option value="All">All</option>
-
-                    {Array.from(
-                      new Map(
-                        leads
-                          .filter(
-                            (lead) =>
-                              typeof lead.leadOwner !== "string" && lead.leadOwner?._id
-                          )
-                          .map((lead) => [
-                            lead.leadOwner._id,
-                            lead.leadOwner.name,
-                          ])
-                      ).entries()
-                    ).map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                           </select> */}
+                           
                           <select
   className="select select-sm select-bordered w-full"
   value={ownerFilter}
@@ -889,6 +821,7 @@ columnHelper.accessor("leadOwner", {
   ))}
 </select>
                             </div>
+                            )}
                             <div className="flex items-end gap-2">
                             
                             <button
@@ -1254,7 +1187,7 @@ columnHelper.accessor("leadOwner", {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
         {/* Lead Owner */}
-        <div>
+        {/* <div>
           <label className="text-xs text-base-content/50 mb-1 block">Lead Owner</label>
           {isEditing ? (
             <select
@@ -1288,8 +1221,51 @@ columnHelper.accessor("leadOwner", {
                   )?.memberId?.name || "N/A"}
             </p>
           )}
-        </div>
+        </div> */}
+{/* Lead Owner */}
+<div>
+  <label className="text-xs text-base-content/50 mb-1 block">
+    Lead Owner
+  </label>
 
+  {isEditing && !isEmployee ? (
+    <select
+      className="select select-bordered select-sm w-full"
+      value={
+        typeof editData.leadOwner === "string"
+          ? editData.leadOwner
+          : editData.leadOwner?._id || ""
+      }
+      onChange={(e) =>
+        setEditData((prev) => ({
+          ...prev,
+          leadOwner: e.target.value,
+        }))
+      }
+    >
+      <option value="">Select Lead Owner</option>
+
+      {salesReps.map((rep: any) => (
+        <option
+          key={rep.memberId?._id}
+          value={rep.memberId?._id || ""}
+        >
+          {rep.memberId?.name || "Unknown"}
+        </option>
+      ))}
+    </select>
+  ) : (
+    <p className="text-sm font-medium">
+      {typeof selectedLead?.leadOwner === "object"
+        ? selectedLead.leadOwner?.name
+        : salesReps.find(
+            (rep: any) =>
+              String(rep.memberId?._id || rep.memberId) ===
+              String(selectedLead?.leadOwner)
+          )?.memberId?.name || (isEmployee ? "You" : "N/A")}
+    </p>
+  )}
+</div>
         {/* Lead Source */}
         <div>
           <label className="text-xs text-base-content/50 mb-1 block">Lead Source</label>
@@ -1816,16 +1792,26 @@ columnHelper.accessor("leadOwner", {
                 setIsEditing(false);
                 setEditData(selectedLead || {});
               }}
+               disabled={isSaving}
             >
               Cancel
             </button>
 
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={handleUpdateLead}
-            >
-              Save Changes
-            </button>
+          <button
+  type="button"
+  className="btn btn-primary btn-sm min-w-28"
+  onClick={handleUpdateLead}
+  disabled={isSaving}
+>
+  {isSaving ? (
+    <>
+      <span className="loading loading-spinner loading-xs"></span>
+      Saving...
+    </>
+  ) : (
+    "Save Changes"
+  )}
+</button>
           </div>
         )}
           </div>

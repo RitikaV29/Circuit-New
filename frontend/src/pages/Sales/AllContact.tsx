@@ -72,55 +72,34 @@ export default function ContactsDashboard() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const { auth } = useAuth();
   const slug = auth?.slug;
-  // useEffect(() => {
-  //   fetchContacts();
-  // }, [slug]);
+ const role = auth?.user?.role?.toLowerCase();
+
+const isEmployee = role === "employee";
+const canManageContacts = ["owner", "admin", "manager"].includes(role || "");
   useEffect(() => {
     if (!slug) return;
 
     fetchContacts();
   }, [slug]);
+  // const { data: repsData } = useQuery({
+  //   queryKey: ["salesReps", auth.slug],
+  //   queryFn: () => getSalesReps(auth.slug || "default-tenant"),
+  // });
+
+  // const salesReps = useMemo(() => {
+  //   return repsData?.data || [];
+  // }, [repsData]);
   const { data: repsData } = useQuery({
-    queryKey: ["salesReps", auth.slug],
-    queryFn: () => getSalesReps(auth.slug || "default-tenant"),
-  });
+  queryKey: ["salesReps", slug],
+  queryFn: () => getSalesReps(slug!),
+  enabled: !!slug && !isEmployee,
+});
 
-  const salesReps = useMemo(() => {
-    return repsData?.data || [];
-  }, [repsData]);
+const salesReps = useMemo(() => {
+  return repsData?.data || [];
+}, [repsData]);
   console.log("Sales Reps:", salesReps);
-  if (!slug) {
-    return null; // or a loading state
-  }
-  // const fetchContacts = async () => {
-  //   try {
-  //     setLoading(true);
-  //     const response = await getAllContacts(slug);
-  //     setRawContacts(response.data.data);
-  //     // console.log("Fetched contacts:", response.data.data);
-  //     const mapped = response.data.data.map((c: any) => ({
-  //       id: c._id,
-
-  //       name: `${c.firstName ?? ""} ${c.lastName ?? ""}`.trim(),
-  //       designation: c.designation ?? "",
-  //       email: c.email ?? "",
-  //       phoneNumber: c.phone?.number ?? "",
-  //       company: c.company || "-",
-  //       leadSource: c.leadSource ?? "-",
-  //       city: c.address?.city ?? "",
-  //       status: c.status ?? "Active",
-  //       assignedRep: c.assignedRep?.name ?? "",
-  //       lastActivity: c.updatedAt ?? "",
-  //       createdDate: c.createdAt ?? "",
-  //     }));
-
-  //     setContacts(mapped);
-  //   } catch (err) {
-  //     console.error("Failed to fetch contacts:", err);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
+ 
 
   const fetchContacts = async () => {
   try {
@@ -353,12 +332,18 @@ export default function ContactsDashboard() {
           );
         },
       }),
+      ...(!isEmployee
+  ? [
       columnHelper.accessor("assignedRep", {
         header: "Assigned Rep",
         cell: (info) => (
-          <span className="text-sm font-medium">{info.getValue()}</span>
+          <span className="text-sm font-medium">
+            {info.getValue()}
+          </span>
         ),
       }),
+    ]
+  : []),
       columnHelper.display({
         id: "actions",
         header: "Actions",
@@ -406,11 +391,13 @@ console.log("Matched Contact:", raw);
                   <MdEdit size={16} /> Edit Contact
                 </a>
               </li>
-              <li>
-                <a>
-                  <MdAssignmentInd size={16} /> Assign Rep
-                </a>
-              </li>
+             {!isEmployee && (
+  <li>
+    <a>
+      <MdAssignmentInd size={16} /> Assign Rep
+    </a>
+  </li>
+)}
               {/* <li>
                 <a>
                   <MdEmail size={16} /> Send Email
@@ -430,7 +417,7 @@ console.log("Matched Contact:", raw);
         ),
       }),
     ],
-    [navigate, rawContacts],
+    [navigate, rawContacts,isEmployee],
   );
 
   const filteredContacts = useMemo(() => {
@@ -468,7 +455,7 @@ console.log("Matched Contact:", raw);
     <div className="min-h-screen bg-base-200 p-4 md:p-6 font-sans flex flex-col h-full overflow-hidden relative">
       {/* ── Header ── */}
       <PageHeader
-        title="Contacts Management"
+      title={isEmployee ? "My Contacts" : "Contacts Management"}
         breadcrumbs={[
           { label: "Dashboard" },
           { label: "Sales" },
@@ -585,7 +572,7 @@ console.log("Matched Contact:", raw);
               <option value="Trade Show">Trade Show</option>
             </select>
           </div>
-          <div>
+          {/* <div>
             <label className="text-xs font-bold text-base-content/70 mb-1 block uppercase">
               Assigned Rep
             </label>
@@ -601,7 +588,32 @@ console.log("Matched Contact:", raw);
                 </option>
               ))}
             </select>
-          </div>
+          </div> */}
+          {!isEmployee && (
+  <div>
+    <label className="text-xs font-bold text-base-content/70 mb-1 block uppercase">
+      Assigned Rep
+    </label>
+
+    <select
+      value={ownerFilter}
+      onChange={(e) => setOwnerFilter(e.target.value)}
+      className="select select-sm select-bordered w-full"
+    >
+      <option value="All">All</option>
+
+      {salesReps.map((rep: any) => {
+        const member = rep.memberId || rep;
+
+        return (
+          <option key={member._id} value={member.name}>
+            {member.name}
+          </option>
+        );
+      })}
+    </select>
+  </div>
+)}
           <div className="flex items-end gap-2">
             <button
               className="btn btn-sm btn-ghost flex-1"
@@ -755,6 +767,13 @@ console.log("Matched Contact:", raw);
         data={selectedContact}
         onClose={() => setDrawerOpen(false)}
         onSave={(updated: any) => {
+          setRawContacts((prev) =>
+  prev.map((c) =>
+    String(c._id) === String(updated._id)
+      ? updated
+      : c
+  )
+);
           setContacts((prev) =>
             prev.map((c) =>
               c.id === updated._id

@@ -36,7 +36,15 @@ const createLead = async (req, res) => {
     } = req.body;
 
     const mongoose = require("mongoose");
-    const resolvedOwner = (leadOwner && mongoose.Types.ObjectId.isValid(leadOwner)) ? leadOwner : (req.user?._id || req.user?.userId);
+   const userId = req.user.id || req.user._id || req.user.userId;
+const role = req.user.role?.toLowerCase();
+
+const resolvedOwner =
+  role === "employee"
+    ? userId
+    : leadOwner && mongoose.Types.ObjectId.isValid(leadOwner)
+      ? leadOwner
+      : userId;
 
     // Check required fields
     if (
@@ -111,10 +119,43 @@ const createLead = async (req, res) => {
 };
 
 
+// const getAllLeads = async (req, res) => {
+//   const organizationId = req.organization._id;
+//   try {
+//     const leads = await LeadModel.find({ organization: organizationId }).populate("leadOwner", "name email");
+
+//     return res.status(200).json({
+//       success: true,
+//       message: "Leads retrieved successfully",
+//       data: leads,
+//     });
+//   } catch (error) {
+//     console.error("Get Leads Error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Internal Server Error",
+//       error: error.message,
+//     });
+//   }
+// };
+
 const getAllLeads = async (req, res) => {
-  const organizationId = req.organization._id;
   try {
-    const leads = await LeadModel.find({ organization: organizationId }).populate("leadOwner", "name email");
+    const organizationId = req.organization._id;
+    const userId = req.user.id || req.user._id || req.user.userId;
+    const role = req.user.role?.toLowerCase();
+
+    const query = {
+      organization: organizationId,
+    };
+
+    if (role === "employee") {
+      query.leadOwner = userId;
+    }
+
+    const leads = await LeadModel.find(query)
+      .populate("leadOwner", "name email");
 
     return res.status(200).json({
       success: true,
@@ -132,22 +173,19 @@ const getAllLeads = async (req, res) => {
   }
 };
 
-
-
 // const updateLead = async (req, res) => {
 //   try {
 //     const { leadId } = req.params;
-//     logger.info(`Updating lead with ID: ${leadId}`);
 //     const organizationId = req.organization._id;
+
+//     logger.info(`Updating lead with ID: ${leadId}`);
 //     logger.info(`Organization ID: ${organizationId}`);
 
-
+//     // Check lead belongs to this organization
 //     const lead = await LeadModel.findOne({
 //       _id: leadId,
 //       organizationId,
 //     });
-
-
 
 //     if (!lead) {
 //       return res.status(404).json({
@@ -156,7 +194,7 @@ const getAllLeads = async (req, res) => {
 //       });
 //     }
 
-//     // Email duplicate check (if email is being updated)
+//     // Duplicate email check
 //     if (req.body.email) {
 //       const existingLead = await LeadModel.findOne({
 //         email: req.body.email,
@@ -172,10 +210,51 @@ const getAllLeads = async (req, res) => {
 //       }
 //     }
 
-//     const updatedLead = await LeadModel.findByIdAndUpdate(
-//       leadId,
+//     // Only allow these fields to be updated
+//     const allowedFields = [
+//       "leadOwner",
+//       "leadSource",
+//       "customLeadSource",
+//       "industry",
+//       "customIndustry",
+//       "leadStatus",
+//       "priority",
+
+//       "firstName",
+//       "lastName",
+//       "email",
+//       "gender",
+//       "countryCode",
+//       "customCountryCode",
+//       "phoneNumber",
+
+//       "companyName",
+//       "addressLine1",
+//       "addressLine2",
+//       "city",
+//       "state",
+//       "postalCode",
+//       "country",
+//       "customCountry",
+
+//       "description",
+//     ];
+
+//     const updateData = {};
+
+//     allowedFields.forEach((field) => {
+//       if (req.body[field] !== undefined) {
+//         updateData[field] = req.body[field];
+//       }
+//     });
+
+//     const updatedLead = await LeadModel.findOneAndUpdate(
 //       {
-//         ...req.body,
+//         _id: leadId,
+//         organizationId,
+//       },
+//       {
+//         $set: updateData,
 //       },
 //       {
 //         new: true,
@@ -188,6 +267,7 @@ const getAllLeads = async (req, res) => {
 //       message: "Lead updated successfully",
 //       data: updatedLead,
 //     });
+
 //   } catch (error) {
 //     console.error("Update Lead Error:", error);
 
@@ -203,16 +283,21 @@ const getAllLeads = async (req, res) => {
 const updateLead = async (req, res) => {
   try {
     const { leadId } = req.params;
+
     const organizationId = req.organization._id;
+    const userId = req.user.id || req.user._id || req.user.userId;
+    const role = req.user.role?.toLowerCase();
 
-    logger.info(`Updating lead with ID: ${leadId}`);
-    logger.info(`Organization ID: ${organizationId}`);
-
-    // Check lead belongs to this organization
-    const lead = await LeadModel.findOne({
+    const query = {
       _id: leadId,
-      organizationId,
-    });
+      organization: organizationId,
+    };
+
+    if (role === "employee") {
+      query.leadOwner = userId;
+    }
+
+    const lead = await LeadModel.findOne(query);
 
     if (!lead) {
       return res.status(404).json({
@@ -221,11 +306,10 @@ const updateLead = async (req, res) => {
       });
     }
 
-    // Duplicate email check
     if (req.body.email) {
       const existingLead = await LeadModel.findOne({
         email: req.body.email,
-        organizationId,
+        organization: organizationId,
         _id: { $ne: leadId },
       });
 
@@ -237,7 +321,6 @@ const updateLead = async (req, res) => {
       }
     }
 
-    // Only allow these fields to be updated
     const allowedFields = [
       "leadOwner",
       "leadSource",
@@ -246,7 +329,6 @@ const updateLead = async (req, res) => {
       "customIndustry",
       "leadStatus",
       "priority",
-
       "firstName",
       "lastName",
       "email",
@@ -254,7 +336,6 @@ const updateLead = async (req, res) => {
       "countryCode",
       "customCountryCode",
       "phoneNumber",
-
       "companyName",
       "addressLine1",
       "addressLine2",
@@ -263,7 +344,6 @@ const updateLead = async (req, res) => {
       "postalCode",
       "country",
       "customCountry",
-
       "description",
     ];
 
@@ -275,19 +355,16 @@ const updateLead = async (req, res) => {
       }
     });
 
+    // Employee cannot change lead ownership
+    if (role === "employee") {
+      delete updateData.leadOwner;
+    }
+
     const updatedLead = await LeadModel.findOneAndUpdate(
-      {
-        _id: leadId,
-        organizationId,
-      },
-      {
-        $set: updateData,
-      },
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+      query,
+      { $set: updateData },
+      { new: true, runValidators: true }
+    ).populate("leadOwner", "name email");
 
     return res.status(200).json({
       success: true,
@@ -305,14 +382,12 @@ const updateLead = async (req, res) => {
     });
   }
 };
-/**
- * Converts a Lead into an Account and Contact
- * POST /api/:slug/sales/leads/:leadId/convert
- */
 // const convertLeadToCustomer = async (req, res) => {
 //   try {
 //     const { leadId } = req.params;
-//     const tenantId = req.organization?._id || req.tenantId;
+    
+//     // Adapt to your authentication / tenant context
+//     const tenantId = req.organization?._id || req.tenantId || req.user?.organization;
 
 //     // 1. Find the lead
 //     const lead = await Lead.findOne({ _id: leadId });
@@ -324,43 +399,72 @@ const updateLead = async (req, res) => {
 //       return res.status(400).json({ success: false, message: "Lead is already converted." });
 //     }
 
+//     // ----------------------------------------------------
+//     // SAFE ENUM MAPPINGS (Prevent Validation Errors)
+//     // ----------------------------------------------------
+    
+//     // Map industry (IT -> Technology)
+//     const validIndustries = ["Technology", "Finance", "Healthcare", "Education", "Manufacturing", "Retail", "Other"];
+//     let mappedIndustry = "Other";
+//     if (lead.industry) {
+//       if (validIndustries.includes(lead.industry)) {
+//         mappedIndustry = lead.industry;
+//       } else if (lead.industry.toUpperCase() === "IT") {
+//         mappedIndustry = "Technology";
+//       }
+//     }
+
+//     // Validate Country Code Enum
+//     const validCountryCodes = ["+91", "+1", "+44", "+61", "+971", "+65", "+49", "+33"];
+//     const mappedCountryCode = validCountryCodes.includes(lead.countryCode) ? lead.countryCode : "+91";
+
+//     // Map Lead Source Enum
+//     const validSources = ["Website", "Referral", "Cold Call", "Social Media", "Email Campaign", "Event", "Other"];
+//     const mappedSource = validSources.includes(lead.source || lead.leadSource) ? (lead.source || lead.leadSource) : "Other";
+
 //     // 2. Create an Account from the Lead's company info
 //     const newAccount = new Account({
-//       tenantId: tenantId,
 //       organization: tenantId,
 //       accountOwner: lead.leadOwner,
 //       accountName: lead.companyName || `${lead.firstName} ${lead.lastName}`,
 //       accountType: "Business",
-//       industry: lead.industry,
-//       status: "Customer",
+//       industry: mappedIndustry,
 //       primaryContact: {
-//         firstName: lead.firstName,
-//         lastName: lead.lastName,
-//         email: lead.email,
+//         firstName: lead.firstName || "Unknown",
+//         lastName: lead.lastName || "Unknown",
+//         email: lead.email || "no-email@example.com",
 //         phone: {
-//           countryCode: lead.countryCode || "+1",
-//           number: lead.phoneNumber
+//           countryCode: mappedCountryCode,
+//           number: lead.phoneNumber || "0000000000"
 //         }
+//       },
+//       // Safely default required billing fields to pass validation
+//       billingAddress: {
+//         addressLine1: lead.address || "Not Provided",
+//         city: lead.city || "Unknown",
+//         state: lead.state || "Unknown",
+//         postalCode: lead.postalCode || "000000",
+//         country: "Other" // Safe fallback from your Enum
 //       }
 //     });
+    
 //     await newAccount.save();
 
 //     // 3. Create a Contact from the Lead's personal info
 //     const newContact = new Contact({
-//       tenantId: tenantId,
 //       organization: tenantId,
-//       firstName: lead.firstName,
-//       lastName: lead.lastName,
-//       email: lead.email,
-//       phone: {
-//          countryCode: lead.countryCode || "+1",
-//          number: lead.phoneNumber
-//       },
-//       account: newAccount._id,
-//       leadSource: lead.leadSource,
 //       assignedRep: lead.leadOwner,
+//       firstName: lead.firstName || "Unknown",
+//       lastName: lead.lastName || "Unknown",
+//       email: lead.email || "no-email@example.com",
+//       phone: {
+//          countryCode: mappedCountryCode,
+//          number: lead.phoneNumber || "0000000000"
+//       },
+//       leadSource: mappedSource,
 //       status: "Customer"
 //     });
+    
 //     await newContact.save();
 
 //     // 4. Update the Lead status to "Won" / Converted
@@ -381,7 +485,44 @@ const updateLead = async (req, res) => {
 //     console.error("Error converting lead:", error);
 //     return res.status(500).json({
 //       success: false,
-//       message: "Failed to convert lead to customer"
+//       message: "Failed to convert lead to customer",
+//       error: error.message
+//     });
+//   }
+// };
+
+
+
+// const deleteLead = async (req, res) => {
+//   try {
+//     const { leadId } = req.params;
+//     const organizationId = req.organization._id;
+
+//     const lead = await LeadModel.findOne({
+//       _id: leadId,
+//       organizationId,
+//     });
+
+//     if (!lead) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Lead not found",
+//       });
+//     }
+
+//     await LeadModel.findByIdAndDelete(leadId);
+
+//     return res.status(200).json({
+//       success: true,
+//       message: "Lead deleted successfully",
+//     });
+//   } catch (error) {
+//     console.error("Delete Lead Error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Internal Server Error",
+//       error: error.message,
 //     });
 //   }
 // };
@@ -389,27 +530,46 @@ const updateLead = async (req, res) => {
 const convertLeadToCustomer = async (req, res) => {
   try {
     const { leadId } = req.params;
-    
-    // Adapt to your authentication / tenant context
-    const tenantId = req.organization?._id || req.tenantId || req.user?.organization;
 
-    // 1. Find the lead
-    const lead = await Lead.findOne({ _id: leadId });
+    const organizationId = req.organization?._id;
+    const userId = req.user.id || req.user._id || req.user.userId;
+    const role = req.user.role?.toLowerCase();
+
+    // Find lead only inside the current organization
+    const query = {
+      _id: leadId,
+      organization: organizationId,
+    };
+
+    // Employee can access only their own leads
+    if (role === "employee") {
+      query.leadOwner = userId;
+    }
+
+    const lead = await Lead.findOne(query);
+
     if (!lead) {
-      return res.status(404).json({ success: false, message: "Lead not found" });
+      return res.status(404).json({
+        success: false,
+        message: "Lead not found",
+      });
     }
 
     if (lead.leadStatus === "Won") {
-      return res.status(400).json({ success: false, message: "Lead is already converted." });
+      return res.status(400).json({
+        success: false,
+        message: "Lead is already converted.",
+      });
     }
 
-    // ----------------------------------------------------
-    // SAFE ENUM MAPPINGS (Prevent Validation Errors)
-    // ----------------------------------------------------
-    
-    // Map industry (IT -> Technology)
-    const validIndustries = ["Technology", "Finance", "Healthcare", "Education", "Manufacturing", "Retail", "Other"];
+    // Industry mapping
+    const validIndustries = [
+      "Technology", "Finance", "Healthcare", "Education",
+      "Manufacturing", "Retail", "Other",
+    ];
+
     let mappedIndustry = "Other";
+
     if (lead.industry) {
       if (validIndustries.includes(lead.industry)) {
         mappedIndustry = lead.industry;
@@ -418,17 +578,30 @@ const convertLeadToCustomer = async (req, res) => {
       }
     }
 
-    // Validate Country Code Enum
-    const validCountryCodes = ["+91", "+1", "+44", "+61", "+971", "+65", "+49", "+33"];
-    const mappedCountryCode = validCountryCodes.includes(lead.countryCode) ? lead.countryCode : "+91";
+    // Country code mapping
+    const validCountryCodes = [
+      "+91", "+1", "+44", "+61", "+971", "+65", "+49", "+33",
+    ];
 
-    // Map Lead Source Enum
-    const validSources = ["Website", "Referral", "Cold Call", "Social Media", "Email Campaign", "Event", "Other"];
-    const mappedSource = validSources.includes(lead.source || lead.leadSource) ? (lead.source || lead.leadSource) : "Other";
+    const mappedCountryCode = validCountryCodes.includes(lead.countryCode)
+      ? lead.countryCode
+      : "+91";
 
-    // 2. Create an Account from the Lead's company info
+    // Lead source mapping
+    const validSources = [
+      "Website", "Referral", "Cold Call", "Social Media",
+      "Email Campaign", "Event", "Other",
+    ];
+
+    const source = lead.source || lead.leadSource;
+
+    const mappedSource = validSources.includes(source)
+      ? source
+      : "Other";
+
+    // Create Account
     const newAccount = new Account({
-      organization: tenantId,
+      organization: organizationId,
       accountOwner: lead.leadOwner,
       accountName: lead.companyName || `${lead.firstName} ${lead.lastName}`,
       accountType: "Business",
@@ -439,39 +612,38 @@ const convertLeadToCustomer = async (req, res) => {
         email: lead.email || "no-email@example.com",
         phone: {
           countryCode: mappedCountryCode,
-          number: lead.phoneNumber || "0000000000"
-        }
+          number: lead.phoneNumber || "0000000000",
+        },
       },
-      // Safely default required billing fields to pass validation
       billingAddress: {
         addressLine1: lead.address || "Not Provided",
         city: lead.city || "Unknown",
         state: lead.state || "Unknown",
         postalCode: lead.postalCode || "000000",
-        country: "Other" // Safe fallback from your Enum
-      }
+        country: "Other",
+      },
     });
-    
+
     await newAccount.save();
 
-    // 3. Create a Contact from the Lead's personal info
+    // Create Contact
     const newContact = new Contact({
-      organization: tenantId,
+      organization: organizationId,
       assignedRep: lead.leadOwner,
       firstName: lead.firstName || "Unknown",
       lastName: lead.lastName || "Unknown",
       email: lead.email || "no-email@example.com",
       phone: {
-         countryCode: mappedCountryCode,
-         number: lead.phoneNumber || "0000000000"
+        countryCode: mappedCountryCode,
+        number: lead.phoneNumber || "0000000000",
       },
       leadSource: mappedSource,
-      status: "Customer"
+      status: "Customer",
     });
-    
+
     await newContact.save();
 
-    // 4. Update the Lead status to "Won" / Converted
+    // Update Lead
     lead.leadStatus = "Won";
     await lead.save();
 
@@ -481,40 +653,45 @@ const convertLeadToCustomer = async (req, res) => {
       data: {
         account: newAccount,
         contact: newContact,
-        lead
-      }
+        lead,
+      },
     });
 
   } catch (error) {
     console.error("Error converting lead:", error);
+
     return res.status(500).json({
       success: false,
       message: "Failed to convert lead to customer",
-      error: error.message
+      error: error.message,
     });
   }
 };
-
-
 
 const deleteLead = async (req, res) => {
   try {
     const { leadId } = req.params;
     const organizationId = req.organization._id;
+    const userId = req.user.id || req.user._id || req.user.userId;
+    const role = req.user.role?.toLowerCase();
 
-    const lead = await LeadModel.findOne({
+    const query = {
       _id: leadId,
-      organizationId,
-    });
+      organization: organizationId,
+    };
 
-    if (!lead) {
+    if (role === "employee") {
+      query.leadOwner = userId;
+    }
+
+    const deletedLead = await LeadModel.findOneAndDelete(query);
+
+    if (!deletedLead) {
       return res.status(404).json({
         success: false,
         message: "Lead not found",
       });
     }
-
-    await LeadModel.findByIdAndDelete(leadId);
 
     return res.status(200).json({
       success: true,
@@ -530,11 +707,46 @@ const deleteLead = async (req, res) => {
     });
   }
 };
+// const bulkDeleteLeads = async (req, res) => {
+//   try {
+//     const { leadIds } = req.body;
+//     const organizationId = req.organization._id;
+
+//     if (!Array.isArray(leadIds) || leadIds.length === 0) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "leadIds array is required",
+//       });
+//     }
+
+//     const result = await LeadModel.deleteMany({
+//       _id: { $in: leadIds },
+//       organizationId,
+//     });
+
+//     return res.status(200).json({
+//       success: true,
+//       message: `${result.deletedCount} leads deleted successfully`,
+//       deletedCount: result.deletedCount,
+//     });
+//   } catch (error) {
+//     console.error("Bulk Delete Leads Error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Internal Server Error",
+//       error: error.message,
+//     });
+//   }
+// };
 
 const bulkDeleteLeads = async (req, res) => {
   try {
     const { leadIds } = req.body;
+
     const organizationId = req.organization._id;
+    const userId = req.user.id || req.user._id || req.user.userId;
+    const role = req.user.role?.toLowerCase();
 
     if (!Array.isArray(leadIds) || leadIds.length === 0) {
       return res.status(400).json({
@@ -543,16 +755,24 @@ const bulkDeleteLeads = async (req, res) => {
       });
     }
 
-    const result = await LeadModel.deleteMany({
+    const query = {
       _id: { $in: leadIds },
-      organizationId,
-    });
+      organization: organizationId,
+    };
+
+    // Employee can delete only their own leads
+    if (role === "employee") {
+      query.leadOwner = userId;
+    }
+
+    const result = await LeadModel.deleteMany(query);
 
     return res.status(200).json({
       success: true,
       message: `${result.deletedCount} leads deleted successfully`,
       deletedCount: result.deletedCount,
     });
+
   } catch (error) {
     console.error("Bulk Delete Leads Error:", error);
 
@@ -563,7 +783,6 @@ const bulkDeleteLeads = async (req, res) => {
     });
   }
 };
-
 module.exports = {
   createLead,
   getAllLeads,

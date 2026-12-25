@@ -17,13 +17,11 @@ import {
   MdAdd,
   MdMoreVert,
   MdFilterList,
-  MdDownload,
-  MdRefresh,
+ 
   MdBusiness,
   MdEdit,
   MdDelete,
-  MdAssignmentInd,
-  MdPeople,
+ 
 } from "react-icons/md";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
@@ -85,7 +83,13 @@ export default function AccountsDashboard() {
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const { auth } = useAuth();
+  console.log(auth);
   const slug = auth?.slug;
+  const role = auth?.user?.role?.toLowerCase();
+
+const isEmployee = role === "employee";
+
+
   if(!slug){
     return null;
   }
@@ -405,7 +409,7 @@ export default function AccountsDashboard() {
       {/* ── Header ── */}
      
       <PageHeader
-      title='Accounts Management'
+title={isEmployee ? "My Accounts" : "Accounts Management"}
        breadcrumbs={[
     { label: "Dashboard" },
     { label: "Sales" },

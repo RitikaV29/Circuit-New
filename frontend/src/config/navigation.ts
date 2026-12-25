@@ -226,6 +226,13 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               path: "/sales/orders/new",
               icon: "MdAdd",
             },
+            {
+              id:"my-orders",
+              label:"My Orders",
+              path: "/sales/employee/orders",
+  icon: "MdShoppingCart",
+  roles: ["employee"],
+            }
           ],
         },
         {
@@ -265,20 +272,22 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               label: "All Leads",
               path: "/sales/leads",
               icon: "Target",
+              roles:["admin","manager","owner"]
+            }
+            ,
+            {
+              id: "my-leads",
+              label: "My Leads",
+              path: "/sales/leads",
+              icon: "Target",
+              roles: ["employee"],
             },
             {
               id: "new-lead",
               label: "New Lead",
               path: "/sales/leads/new",
               icon: "MdAdd",
-            },
-            {
-              id: "my-leads",
-              label: "My Leads",
-              path: "/sales/employee/leads",
-              icon: "Target",
-              roles: ["employee"],
-            },
+            }
           ],
         },
         {
@@ -287,11 +296,19 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
           path: "/sales/accounts",
           icon: "MdBusiness",
           children: [
-            {
-              id: "all-accounts",
-              label: "All Accounts",
-              path: "/sales/accounts",
-              icon: "MdBusiness",
+             {
+               id: "my-accounts",
+  label: "My Accounts",
+  path: "/sales/accounts",
+  icon: "MdBusiness",
+  roles: ["employee"],
+            },
+              {
+               id: "all-accounts",
+  label: "All Accounts",
+  path: "/sales/accounts",
+  icon: "MdBusiness",
+  roles: ["admin","owner","manager"],
             },
             {
               id: "new-account",
@@ -299,6 +316,7 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               path: "/sales/accounts/new",
               icon: "MdAdd",
             },
+           
           ],
         },
         {
@@ -312,13 +330,20 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               label: "All Contacts",
               path: "/sales/contacts",
               icon: "MdContactPage",
+              roles:["admin","manager","owner"]
             },
+            {id: "my-contacts",
+  label: "My Contacts",
+  path: "/sales/contacts",
+  icon: "MdContactPage",
+  roles: ["employee"],},
             {
               id: "new-contact",
               label: "New Contact",
               path: "/sales/contacts/new",
               icon: "MdAdd",
             },
+             
           ],
         },
         {
@@ -365,7 +390,15 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               path: "/sales/cases/new",
               icon: "MdAdd",
             },
+            {
+             id: "my-cases",
+  label: "My Cases",
+  path: "/sales/employee/cases",
+  icon: "MdSupportAgent",
+  roles: ["employee"],
+            }
           ],
+        
         },
         // {
         //   id: "forecast",

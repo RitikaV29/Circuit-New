@@ -87,7 +87,7 @@
 //   );
 // }
 
-import { Clock, Timer, MapPin, MoreVertical, Coffee } from "lucide-react";
+import { Clock, /* Timer, */ MapPin, MoreVertical /* , Coffee */ } from "lucide-react";
 import type { Attendance } from "../../type/attendance";
 import AttendanceStatusBadge from "./AttendanceStatusBadge";
 
@@ -205,12 +205,14 @@ export default function AttendanceCard({
       {/* Additional Details */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3 pt-3 border-t border-base-200 text-[11px] text-base-content/60">
 
+        {/* Break temporarily disabled
         {record.breakHours && (
           <span className="flex items-center gap-1">
             <Coffee className="w-3 h-3" />
             Break: {record.breakHours}
           </span>
         )}
+        */}
 
         {record.lateMinutes > 0 && (
           <span className="flex items-center gap-1 text-warning">
@@ -219,12 +221,14 @@ export default function AttendanceCard({
           </span>
         )}
 
+        {/* Overtime temporarily disabled
         {record.overtimeHours > 0 && (
           <span className="flex items-center gap-1 text-success">
             <Timer className="w-3 h-3" />
             {record.overtimeHours}h OT
           </span>
         )}
+        */}
 
         {record.location && (
           <span className="flex items-center gap-1 truncate max-w-full">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaSignInAlt, FaSignOutAlt, FaCoffee, FaClock } from 'react-icons/fa';
+import { FaSignInAlt, FaSignOutAlt, /* FaCoffee, */ FaClock } from 'react-icons/fa';
 import type { TodayAttendance } from "@/type/index";
 
 interface Props {
@@ -38,10 +38,12 @@ const TodayStatusCard: React.FC<Props> = ({ todayData }) => {
         <h2 className="card-title text-lg font-semibold text-base-content mb-6">
           Today's Activity
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 ">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 ">
             <InfoItem icon={<FaSignInAlt />} label="Check-In Time" value={formatTime(todayData.checkIn)} />
             <InfoItem icon={<FaSignOutAlt />} label="Check-Out Time" value={formatTime(todayData.checkOut)} />
+            {/* Break temporarily disabled
             <InfoItem icon={<FaCoffee />} label="Total Break" value={formatMinutes(todayData.totalBreak)} />
+            */}
             <InfoItem icon={<FaClock />} label="Working Hours" value={formatMinutes(todayData.workingHours)} />
         </div>
       </div>

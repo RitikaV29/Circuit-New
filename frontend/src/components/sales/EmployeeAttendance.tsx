@@ -19,8 +19,8 @@ const EmployeeAttendance = () => {
     fetchData,
     handleCheckIn,
     handleCheckOut,
-    handleStartBreak,
-    handleEndBreak,
+    // handleStartBreak,
+    // handleEndBreak,
   } = useEmployeeAttendance();
 
   if (isLoading) {
@@ -67,8 +67,8 @@ const EmployeeAttendance = () => {
             isLoading={isActionLoading}
             onCheckIn={handleCheckIn}
             onCheckOut={handleCheckOut}
-            onStartBreak={handleStartBreak}
-            onEndBreak={handleEndBreak}
+            // onStartBreak={handleStartBreak}
+            // onEndBreak={handleEndBreak}
           />
           <LocationInfo todayData={today} />
         </aside>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { FaSignInAlt, FaSignOutAlt, FaPlay } from "react-icons/fa";
+import { FaSignInAlt, FaSignOutAlt /* , FaPlay */ } from "react-icons/fa";
 import type { TodayAttendance } from "@/type/index";
 
 interface Props {
@@ -7,8 +7,8 @@ interface Props {
   isLoading: boolean;
   onCheckIn: () => void;
   onCheckOut: () => void;
-  onStartBreak: (type: string) => void;
-  onEndBreak: () => void;
+  onStartBreak?: (type: string) => void;
+  onEndBreak?: () => void;
 }
 
 const CheckInActions: React.FC<Props> = ({
@@ -16,26 +16,26 @@ const CheckInActions: React.FC<Props> = ({
   isLoading,
   onCheckIn,
   onCheckOut,
-  onStartBreak,
-  onEndBreak,
+  // onStartBreak,
+  // onEndBreak,
 }) => {
-  const { status, isOnBreak, checkIn, workingHours, checkOut, breaks } = todayData;
+  const { status, checkIn, workingHours, checkOut /* , isOnBreak, breaks */ } = todayData;
   const [timer, setTimer] = useState("00:00:00");
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (checkIn && status !== "Not Checked In" && !checkOut) {
       const checkInTime = new Date(checkIn).getTime();
-      
-      // Calculate the total duration of completed breaks in milliseconds
-      const totalBreakMs = (breaks || [])
-        .filter(b => b.endTime)
-        .reduce((acc, b) => acc + (new Date(b.endTime!).getTime() - new Date(b.startTime).getTime()), 0);
-        
+
+      // Break calculation disabled
+      // const totalBreakMs = (breaks || [])
+      //   .filter(b => b.endTime)
+      //   .reduce((acc, b) => acc + (new Date(b.endTime!).getTime() - new Date(b.startTime).getTime()), 0);
+
       interval = setInterval(() => {
         const now = new Date().getTime();
         const elapsedMilliseconds = now - checkInTime;
-        const totalSeconds = Math.floor((elapsedMilliseconds - totalBreakMs) / 1000);
+        const totalSeconds = Math.floor(elapsedMilliseconds / 1000);
         const hours = Math.floor(totalSeconds / 3600);
         const minutes = Math.floor((totalSeconds % 3600) / 60);
         const seconds = totalSeconds % 60;
@@ -55,10 +55,10 @@ const CheckInActions: React.FC<Props> = ({
       );
     }
     return () => clearInterval(interval);
-  }, [workingHours, checkIn, status, checkOut, breaks]);
+  }, [workingHours, checkIn, status, checkOut /* , breaks */]);
 
   const canCheckIn = status === "Not Checked In" || status === "Absent";
-  const canCheckOut = (status === "PRESENT" || status === "Late" || status === "PENDING") && !isOnBreak;
+  const canCheckOut = status === "PRESENT" || status === "Late" || status === "PENDING"; // && !isOnBreak
 
   const renderMainAction = () => {
     if (canCheckIn) {
@@ -91,6 +91,7 @@ const CheckInActions: React.FC<Props> = ({
         </div>
         <div className="w-full max-w-xs mb-4">{renderMainAction()}</div>
 
+        {/* Break system temporarily disabled
         <div className="divider w-full max-w-xs">Breaks</div>
 
         <div className="grid grid-cols-2 gap-2 w-full max-w-xs">
@@ -100,15 +101,16 @@ const CheckInActions: React.FC<Props> = ({
             </button>
           ) : (
             <>
-              <button onClick={() => onStartBreak("Lunch")} disabled={isLoading || !checkIn} className="btn btn-outline">
+              <button onClick={() => onStartBreak?.("Lunch")} disabled={isLoading || !checkIn} className="btn btn-outline">
                 Lunch
               </button>
-              <button onClick={() => onStartBreak("Tea")} disabled={isLoading || !checkIn} className="btn btn-outline">
+              <button onClick={() => onStartBreak?.("Tea")} disabled={isLoading || !checkIn} className="btn btn-outline">
                 Tea
               </button>
             </>
           )}
         </div>
+        */}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { X, MapPin, Smartphone, Clock, Timer, Coffee } from "lucide-react";
+import { X, MapPin, Smartphone, Clock /* , Timer, Coffee */ } from "lucide-react";
 import type { Attendance } from "../types/attendance";
 import AttendanceStatusBadge from "./AttendanceStatusBadge";
 
@@ -111,7 +111,7 @@ const formatTime = (dateTime?: string | null) => {
                   <p className="text-[10px] text-base-content/50">Overtime</p>
                 </div>
               </div> */}
-<div className="grid grid-cols-3 gap-3 text-center">
+<div className="grid grid-cols-1 gap-3 text-center">
   <div className="rounded-xl border border-base-300 p-3">
     <Clock className="w-4 h-4 mx-auto mb-1 text-primary" />
     <p className="text-sm font-semibold">
@@ -120,6 +120,7 @@ const formatTime = (dateTime?: string | null) => {
     <p className="text-[10px] text-base-content/50">Working</p>
   </div>
 
+  {/* Break and Overtime temporarily disabled
   <div className="rounded-xl border border-base-300 p-3">
     <Coffee className="w-4 h-4 mx-auto mb-1 text-warning" />
     <p className="text-sm font-semibold">
@@ -135,6 +136,7 @@ const formatTime = (dateTime?: string | null) => {
     </p>
     <p className="text-[10px] text-base-content/50">Overtime</p>
   </div>
+  */}
 </div>
               {(record.location || record.device) && (
                 <div className="space-y-2">

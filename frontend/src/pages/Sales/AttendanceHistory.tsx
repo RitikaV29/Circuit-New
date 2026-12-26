@@ -12,7 +12,7 @@ import {
   Clock3,
   Plane,
   TrendingUp,
-  Timer,
+  // Timer,
   Percent,
   Trash2,
   Check,
@@ -123,7 +123,7 @@ export default function AttendanceHistory() {
             { key: "late", label: "Late Employees", value: stats?.lateEmployees ?? 0, icon: Clock3, accent: "warning" },
             { key: "leave", label: "On Leave", value: stats?.onLeave ?? 0, icon: Plane, accent: "info" },
             { key: "avg", label: "Avg. Working Hours", value: `${stats?.avgWorkingHours ?? 0}h`, icon: TrendingUp, accent: "primary" },
-            { key: "ot", label: "Total Overtime", value: `${stats?.totalOvertime ?? 0}h`, icon: Timer, accent: "primary" },
+            // { key: "ot", label: "Total Overtime", value: `${stats?.totalOvertime ?? 0}h`, icon: Timer, accent: "primary" },
             { key: "pct", label: "Attendance %", value: `${stats?.attendancePercentage ?? 0}%`, icon: Percent, accent: "success" },
           ]}
         />

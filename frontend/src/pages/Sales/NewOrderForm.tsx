@@ -10,7 +10,7 @@ import { getSalesReps } from '@/services/salesRepServices';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import { createOrder, getOrderById, updateOrder } from '@/services/orderServices';
-import { MdAdd, MdAttachment, MdCalculate, MdCheckCircle, MdContentCopy, MdDelete, MdSave, MdSend, MdWarning } from 'react-icons/md';
+import { MdAdd, MdAttachment, MdCalculate, MdCheckCircle, MdContentCopy, MdDelete, MdSave, MdSend } from 'react-icons/md';
 import { FormRow } from '@/components/sales/Product/ProcductComponent';
 import { PageHeader } from "@/components/common";
 
@@ -106,10 +106,16 @@ export default function NewOrderForm() {
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const { auth } = useAuth();
+  console.log(auth)
+  const isEmployee = auth?.user?.role?.toLowerCase() === "employee";
+
+// Apne auth object ke actual structure ke according ID lo
+const currentEmployeeId =auth?.user?.userId;
+  
   const [attachments, setAttachments] = useState<File[]>([]);
   const [ownerSearch, setOwnerSearch] = useState("");
   const [productsData, setProductsData] = useState<any[]>([]);
-
+const [isOwnerDropdownOpen, setIsOwnerDropdownOpen] = useState(false);
   const { data: repsData } = useQuery({
     queryKey: ["salesReps", auth?.slug],
     queryFn: () => getSalesReps(auth?.slug || "default-tenant"),
@@ -163,14 +169,25 @@ const handleDuplicateItem = (index: number) => {
     })) || [];
   }, [accountsData]);
 
-  const salesReps = useMemo(() => {
-    return repsData?.data?.map((r: any) => r.memberId?.name || r.name || r.fullName).filter(Boolean) || [];
-  }, [repsData]);
+const salesReps = useMemo(() => {
+  return (
+    repsData?.data
+      ?.map((r: any) => ({
+        id: r.memberId?._id,
+        name: r.memberId?.name,
+      }))
+      .filter((rep: any) => rep.id && rep.name) || []
+  );
+}, [repsData]);
 
-  const filteredOwners = useMemo(() => {
-    if (!ownerSearch) return salesReps;
-    return salesReps.filter(rep => rep?.toLowerCase().includes(ownerSearch.toLowerCase()));
-  }, [salesReps, ownerSearch]);
+const filteredOwners = useMemo(() => {
+  if (!ownerSearch) return salesReps;
+
+  return salesReps.filter((rep: any) =>
+    rep.name.toLowerCase().includes(ownerSearch.toLowerCase())
+  );
+}, [salesReps, ownerSearch]);
+
 
   const { register, control, handleSubmit, watch,getValues, setValue, reset, formState: { errors } } = useForm<OrderFormValues>({
     resolver: zodResolver(orderSchema) as any,
@@ -187,6 +204,14 @@ const handleDuplicateItem = (index: number) => {
       deliveryMethod: "Courier", approvalStatus: "Pending", requiresApproval: false
     }
   });
+  useEffect(() => {
+  if (isEmployee && currentEmployeeId) {
+    setValue("salesOwner", String(currentEmployeeId), {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  }
+}, [isEmployee, currentEmployeeId, setValue]);
 
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
 
@@ -200,7 +225,15 @@ const handleDuplicateItem = (index: number) => {
   const wCustomer = watch("customerId");
   const wSameAsBilling = watch("sameAsBilling");
   const wBilling = watch("billingAddress");
-  const wSalesOwner = watch("salesOwner");
+ const wSalesOwner = useWatch({
+  control,
+  name: "salesOwner",
+});
+
+const selectedOwner = salesReps.find(
+  (rep: any) => String(rep.id) === String(wSalesOwner)
+);
+
 const wItems = useWatch({
   control,
   name: "items",
@@ -290,7 +323,14 @@ useEffect(() => {
             const matchedCustomer = customers.find(c => c.name === o.customerName);
             reset({
               orderNumber: o.orderNumber,
-              salesOwner: o.salesRep || "V VINAY Kumar",
+        salesOwner:
+  typeof o.salesOwner === "object"
+    ? o.salesOwner?._id
+    : o.salesOwner ||
+      (typeof o.salesRep === "object"
+        ? o.salesRep?._id
+        : o.salesRep) ||
+      "",
               orderDate: o.orderDate ? new Date(o.orderDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
               deliveryDate: o.deliveryDate ? new Date(o.deliveryDate).toISOString().split("T")[0] : "",
               status: o.orderStatus,
@@ -302,18 +342,31 @@ useEffect(() => {
               billingAddress: o.billingAddress || "",
               shippingAddress: o.shippingAddress || "",
               sameAsBilling: o.billingAddress === o.shippingAddress,
-              items: o.products?.map(p => ({
-                productId: p.productId,
-                sku: p.sku || "",
-                stock: productsData.find(mp => mp.id === p.productId)?.stock || 999,
-                retailPrice: p.price,
-                costPrice: p.price * 0.8,
-                sellingPrice: p.price,
-                quantity: p.quantity || (p as any).qty || 1,
-                discountPct: p.discount || 0,
-                taxPct: p.tax || 0,
-                lineTotal: p.total
-              })) || [],
+              items: (o.items || []).map((p: any) => ({
+  productId:
+    typeof p.productId === "object"
+      ? p.productId?._id || ""
+      : p.productId || "",
+
+  sku: p.sku || "",
+
+  stock:
+    productsData.find(
+      mp => mp.id === (
+        typeof p.productId === "object"
+          ? p.productId?._id
+          : p.productId
+      )
+    )?.stock || 0,
+
+  retailPrice: p.unitPrice || 0,
+  costPrice: 0,
+  sellingPrice: p.unitPrice || 0,
+  quantity: p.quantity || 1,
+  discountPct: p.discountPct || 0,
+  taxPct: p.taxPct || 0,
+  lineTotal: p.lineTotal || 0,
+})),
               subtotal: o.orderValue || 0,
               summaryDiscount: 0,
               summaryTax: 0,
@@ -499,16 +552,35 @@ const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectEleme
         };
       });
 
-      const payload = {
-        ...data,
-        customerName: customers.find(c => c.id === data.customerId)?.name || "Unknown Customer",
-        items: mappedItems,
-        products: mappedItems,
-        orderValue: data.grandTotal,
-        orderStatus: data.status,
-        notes: { internal: data.internalNotes, customer: data.customerNotes }
-      };
+      // const payload = {
+      //   ...data,
+      //   customerName: customers.find(c => c.id === data.customerId)?.name || "Unknown Customer",
+      //   items: mappedItems,
+      //   products: mappedItems,
+      //   orderValue: data.grandTotal,
+      //   orderStatus: data.status,
+      //   notes: { internal: data.internalNotes, customer: data.customerNotes }
+      // };
+const payload = {
+  ...data,
 
+  salesOwner: data.salesOwner,
+
+  customerName:
+    customers.find(c => c.id === data.customerId)?.name ||
+    "Unknown Customer",
+
+  items: mappedItems,
+  products: mappedItems,
+
+  orderValue: data.grandTotal,
+  orderStatus: data.status,
+
+  notes: {
+    internal: data.internalNotes,
+    customer: data.customerNotes,
+  },
+};
       if (orderId) {
         await updateOrder(orderId, payload as any, auth.slug || "default-tenant");
         setSuccessMessage("Sales Order updated successfully!");
@@ -583,79 +655,74 @@ const handleProductChange = (index: number, e: React.ChangeEvent<HTMLSelectEleme
               <FormRow label="Order Number">
                 <input {...register("orderNumber")} className="input input-bordered w-full bg-base-200 font-mono font-bold text-primary" readOnly />
               </FormRow>
-              {/* <FormRow label="Sales Owner" required error={errors.salesOwner?.message}>
-                <div className="dropdown w-full">
-                  <label tabIndex={0} className={`btn btn-outline bg-base-100 justify-start font-normal w-full ${errors.salesOwner ? "border-error" : "border-base-300"}`}>
-                    {wSalesOwner || "-Select Owner-"}
-                  </label>
-                  <div tabIndex={0} className="dropdown-content z-50 menu p-2 shadow bg-base-100 rounded-box w-full border border-base-300">
-                    <input 
-                      type="text" 
-                      placeholder="Search..." 
-                      className="input input-sm input-bordered w-full mb-2"
-                      value={ownerSearch}
-                      onChange={e => setOwnerSearch(e.target.value)}
-                    />
-                    <ul className="max-h-60 overflow-y-auto">
-                      {filteredOwners.map((rep) => (
-                        <li key={rep}>
-                          <a onClick={() => { setValue("salesOwner", rep, { shouldValidate: true }); (document.activeElement as HTMLElement)?.blur(); }}>{rep}</a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </FormRow> */}
-              <FormRow label="Sales Owner" required error={errors.salesOwner?.message}>
-  <div className="dropdown dropdown-bottom w-full relative">
-    <label
-      tabIndex={0}
-      className={`btn btn-outline bg-base-100 justify-start font-normal w-full ${
-        errors.salesOwner ? "border-error" : "border-base-300"
-      }`}
-    >
-      {wSalesOwner || "-Select Owner-"}
-    </label>
+        <FormRow label="Sales Owner" required error={errors.salesOwner?.message}>
+  {isEmployee ? (
+    <input
+      type="text"
+      value={
+        auth?.name ||
+        auth?.user?.name ||
+        selectedOwner?.name ||
+        "Current Employee"
+      }
+      readOnly
+      className="input input-bordered w-full bg-base-200"
+    />
+  ) : (
+    <div className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setIsOwnerDropdownOpen(prev => !prev)}
+        className={`btn btn-outline bg-base-100 justify-between font-normal w-full ${
+          errors.salesOwner ? "border-error" : "border-base-300"
+        }`}
+      >
+        <span>{selectedOwner?.name || "-Select Owner-"}</span>
+        <span>⌄</span>
+      </button>
 
-    <div
-      tabIndex={0}
-      className="dropdown-content absolute left-0 top-full mt-1 z-[999] menu p-2 shadow-lg bg-base-100 rounded-box w-full border border-base-300"
-    >
-      <input
-        type="text"
-        placeholder="Search..."
-        className="input input-sm input-bordered w-full mb-2"
-        value={ownerSearch}
-        onChange={(e) => setOwnerSearch(e.target.value)}
-      />
+      {isOwnerDropdownOpen && (
+        <div className="absolute left-0 top-full mt-1 z-[999] p-2 shadow-lg bg-base-100 rounded-box w-full border border-base-300">
+          <input
+            type="text"
+            placeholder="Search..."
+            className="input input-sm input-bordered w-full mb-2"
+            value={ownerSearch}
+            onChange={(e) => setOwnerSearch(e.target.value)}
+          />
 
-      <ul className="max-h-60 overflow-y-auto">
-        {filteredOwners.map((rep) => (
-          <li key={rep}>
-            <a
-              onClick={() => {
-                setValue("salesOwner", rep, {
-                  shouldValidate: true,
-                  shouldDirty: true,
-                });
-                setOwnerSearch("");
-                (document.activeElement as HTMLElement)?.blur();
-              }}
-            >
-              {rep}
-            </a>
-          </li>
-        ))}
+          <ul className="max-h-60 overflow-y-auto">
+            {filteredOwners.map((rep: any) => (
+              <li key={rep.id}>
+                <button
+                  type="button"
+                  className="w-full text-left p-2 rounded-lg hover:bg-base-200"
+                  onClick={() => {
+                    setValue("salesOwner", String(rep.id), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                    setOwnerSearch("");
+                    setIsOwnerDropdownOpen(false);
+                  }}
+                >
+                  {rep.name}
+                </button>
+              </li>
+            ))}
+          </ul>
 
-        {filteredOwners.length === 0 && (
-          <li>
-            <span className="text-sm opacity-60">No sales owner found</span>
-          </li>
-        )}
-      </ul>
+          {filteredOwners.length === 0 && (
+            <p className="p-2 text-sm opacity-60">
+              No sales owner found
+            </p>
+          )}
+        </div>
+      )}
     </div>
-  </div>
+  )}
 </FormRow>
+            
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormRow label="Order Date" required error={errors.orderDate?.message}>
                   <input type="date" {...register("orderDate")} className="input input-bordered w-full" />

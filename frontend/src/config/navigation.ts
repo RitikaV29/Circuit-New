@@ -213,6 +213,15 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               label: "All Orders",
               path: "/sales/orders",
               icon: "MdShoppingCart",
+              roles:["admin","manager","owner"]
+            },
+            
+            {
+              id:"my-orders",
+              label:"My Orders",
+              path: "/sales/orders",
+  icon: "MdShoppingCart",
+  roles: ["employee"],
             },
             // {
             //   id: "pending-orders",
@@ -225,13 +234,6 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               label: "New Order",
               path: "/sales/orders/new",
               icon: "MdAdd",
-            },
-            {
-              id:"my-orders",
-              label:"My Orders",
-              path: "/sales/employee/orders",
-  icon: "MdShoppingCart",
-  roles: ["employee"],
             }
           ],
         },

@@ -123,6 +123,195 @@ const validateOrderItems = async (items, organizationId) => {
 // Create New Order
 // ============================================================
 
+// exports.createOrder = async (req, res) => {
+//   try {
+//     const organizationId = getOrganizationId(req);
+
+//     if (!organizationId) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Organization ID is required.",
+//       });
+//     }
+
+//     if (!mongoose.Types.ObjectId.isValid(organizationId)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid organization ID.",
+//       });
+//     }
+
+//     const orderData = {
+//       ...req.body,
+//       organization: organizationId,
+//     };
+
+//     // Accept frontend aliases consistently with updateOrder
+//     if (orderData.orderStatus !== undefined && orderData.status === undefined) {
+//       orderData.status = orderData.orderStatus;
+//       delete orderData.orderStatus;
+//     }
+//     if (orderData.salesRep !== undefined && orderData.salesOwner === undefined) {
+//       orderData.salesOwner = orderData.salesRep;
+//       delete orderData.salesRep;
+//     }
+//     if (orderData.orderValue !== undefined && orderData.grandTotal === undefined) {
+//       orderData.grandTotal = Number(orderData.orderValue);
+//       delete orderData.orderValue;
+//     }
+
+//     // Build items array if a flat CSV/import payload provided product/sku directly
+//     if ((!Array.isArray(orderData.items) || orderData.items.length === 0) && (orderData.product || orderData.productName || orderData.productCode || orderData.sku)) {
+//       orderData.items = [
+//         {
+//           productName: orderData.productName || orderData.product,
+//           productCode: orderData.productCode || orderData.sku,
+//           sku: orderData.sku,
+//           unitPrice: orderData.unitPrice ?? orderData.sellingPrice ?? orderData.price,
+//           quantity: orderData.quantity ?? orderData.qty ?? 1,
+//           discountPct: orderData.discountPct ?? orderData.discount ?? 0,
+//           taxPct: orderData.taxPct ?? orderData.tax ?? 0,
+//           lineTotal: orderData.lineTotal,
+//         },
+//       ];
+//     }
+
+//     // Normalize common import enum aliases
+//     if (String(orderData.status || "").trim().toLowerCase() === "confirmed") {
+//       orderData.status = "Approved";
+//     }
+//     const rawPayStatus = String(orderData.paymentStatus || "").trim().toLowerCase();
+//     if (rawPayStatus === "failed" || rawPayStatus === "pending") {
+//       orderData.paymentStatus = "Unpaid";
+//     }
+
+//     // --------------------------------------------------------
+//     // Generate Order Number
+//     // --------------------------------------------------------
+
+//     if (!orderData.orderNumber) {
+//       orderData.orderNumber =
+//         await generateOrderNumber(organizationId);
+//     }
+
+//     // --------------------------------------------------------
+//     // Validate Customer ID
+//     // --------------------------------------------------------
+
+//     if (
+//       orderData.customerId &&
+//       !mongoose.Types.ObjectId.isValid(orderData.customerId)
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid customer ID.",
+//       });
+//     }
+
+//     if (!orderData.customerId) {
+//       orderData.customerId = req.user?._id || req.user?.userId;
+//     }
+
+//     if (!orderData.salesOwner) {
+//       orderData.salesOwner = req.user?.name || "Sales Admin";
+//     }
+
+//     if (!orderData.billingAddress) {
+//       orderData.billingAddress = typeof req.body.address === 'string' ? req.body.address : "Company Headquarters";
+//     }
+
+//     // --------------------------------------------------------
+//     // Validate Order Items
+//     // --------------------------------------------------------
+
+//     await validateOrderItems(
+//       orderData.items,
+//       organizationId
+//     );
+
+//     let subtotal = 0;
+//     let discountTotal = 0;
+//     let taxTotal = 0;
+
+//     for (const item of orderData.items) {
+//       item.lineSubtotal = item.unitPrice * item.quantity;
+//       item.lineDiscount = item.lineSubtotal * ((item.discountPct || 0) / 100);
+//       item.lineTax = (item.lineSubtotal - item.lineDiscount) * ((item.taxPct || 0) / 100);
+//       item.lineTotal = item.lineSubtotal - item.lineDiscount + item.lineTax;
+
+//       subtotal += item.lineSubtotal;
+//       discountTotal += item.lineDiscount;
+//       taxTotal += item.lineTax;
+//     }
+
+//     if (orderData.subtotal === undefined) orderData.subtotal = subtotal;
+//     if (orderData.discountTotal === undefined) orderData.discountTotal = discountTotal;
+//     if (orderData.taxTotal === undefined) orderData.taxTotal = taxTotal;
+//     if (orderData.grandTotal === undefined) orderData.grandTotal = subtotal - discountTotal + taxTotal;
+//     if (orderData.totalAmount === undefined) orderData.totalAmount = orderData.grandTotal;
+
+//     // --------------------------------------------------------
+//     // Remove Physical Product Fields
+//     // --------------------------------------------------------
+
+//     delete orderData.tenantId;
+//     delete orderData.deliveryDate;
+//     delete orderData.shippingAddress;
+//     delete orderData.sameAsBilling;
+//     delete orderData.shippingCharges;
+//     delete orderData.deliveryMethod;
+//     delete orderData.trackingNumber;
+//     delete orderData.expectedDeliveryDate;
+//     delete orderData.deliveryStatus;
+
+//     // --------------------------------------------------------
+//     // Create Order
+//     // --------------------------------------------------------
+
+//     const order = new Order(orderData);
+
+//     await order.save();
+
+//     // --------------------------------------------------------
+//     // Populate Product References
+//     // --------------------------------------------------------
+
+//     await order.populate(
+//       "items.productId",
+//       "productName productCode productType version"
+//     );
+
+//     res.status(201).json({
+//       success: true,
+//       data: order,
+//       message: "Software order created successfully.",
+//     });
+//   } catch (error) {
+//     console.error(
+//       "Error creating software order:",
+//       error
+//     );
+
+//     if (error.code === 11000) {
+//       return res.status(409).json({
+//         success: false,
+//         message: "An order with this order number already exists.",
+//       });
+//     }
+
+//     const isClientError =
+//       error.name === "ValidationError" ||
+//       error.name === "CastError" ||
+//       /Order must contain|Product|Invalid product/i.test(error.message || "");
+
+//     res.status(isClientError ? 400 : 500).json({
+//       success: false,
+//       message:
+//         error.message ||
+//         "Failed to create software order.",
+//     });
+//   }
+// };
 exports.createOrder = async (req, res) => {
   try {
     const organizationId = getOrganizationId(req);
@@ -130,14 +319,24 @@ exports.createOrder = async (req, res) => {
     if (!organizationId) {
       return res.status(400).json({
         success: false,
-        message: "Organization ID is required.",
+        message: "Organization not found",
       });
     }
 
     if (!mongoose.Types.ObjectId.isValid(organizationId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid organization ID.",
+        message: "Invalid organization ID",
+      });
+    }
+
+    const userId = req.user?.id || req.user?._id || req.user?.userId;
+    const role = req.user?.role?.toLowerCase();
+
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID",
       });
     }
 
@@ -146,114 +345,160 @@ exports.createOrder = async (req, res) => {
       organization: organizationId,
     };
 
-    // Accept frontend aliases consistently with updateOrder
-    if (orderData.orderStatus !== undefined && orderData.status === undefined) {
+    // Handle frontend field aliases
+    if (orderData.orderStatus && !orderData.status) {
       orderData.status = orderData.orderStatus;
-      delete orderData.orderStatus;
     }
-    if (orderData.salesRep !== undefined && orderData.salesOwner === undefined) {
+
+    if (orderData.salesRep && !orderData.salesOwner) {
       orderData.salesOwner = orderData.salesRep;
-      delete orderData.salesRep;
-    }
-    if (orderData.orderValue !== undefined && orderData.grandTotal === undefined) {
-      orderData.grandTotal = Number(orderData.orderValue);
-      delete orderData.orderValue;
     }
 
-    // Build items array if a flat CSV/import payload provided product/sku directly
-    if ((!Array.isArray(orderData.items) || orderData.items.length === 0) && (orderData.product || orderData.productName || orderData.productCode || orderData.sku)) {
-      orderData.items = [
-        {
-          productName: orderData.productName || orderData.product,
-          productCode: orderData.productCode || orderData.sku,
-          sku: orderData.sku,
-          unitPrice: orderData.unitPrice ?? orderData.sellingPrice ?? orderData.price,
-          quantity: orderData.quantity ?? orderData.qty ?? 1,
-          discountPct: orderData.discountPct ?? orderData.discount ?? 0,
-          taxPct: orderData.taxPct ?? orderData.tax ?? 0,
-          lineTotal: orderData.lineTotal,
-        },
-      ];
+    if (orderData.orderValue && !orderData.grandTotal) {
+      orderData.grandTotal = orderData.orderValue;
     }
 
-    // Normalize common import enum aliases
-    if (String(orderData.status || "").trim().toLowerCase() === "confirmed") {
-      orderData.status = "Approved";
-    }
-    const rawPayStatus = String(orderData.paymentStatus || "").trim().toLowerCase();
-    if (rawPayStatus === "failed" || rawPayStatus === "pending") {
-      orderData.paymentStatus = "Unpaid";
+    // Employee can create orders only under their own ID
+    if (role === "employee") {
+      orderData.salesOwner = userId;
     }
 
-    // --------------------------------------------------------
-    // Generate Order Number
-    // --------------------------------------------------------
-
-    if (!orderData.orderNumber) {
-      orderData.orderNumber =
-        await generateOrderNumber(organizationId);
-    }
-
-    // --------------------------------------------------------
-    // Validate Customer ID
-    // --------------------------------------------------------
-
+    // Validate Sales Owner ObjectId
     if (
-      orderData.customerId &&
+      !orderData.salesOwner ||
+      !mongoose.Types.ObjectId.isValid(orderData.salesOwner)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid sales representative",
+      });
+    }
+
+    orderData.salesOwner = new mongoose.Types.ObjectId(
+      orderData.salesOwner
+    );
+
+    // Generate order number
+    if (!orderData.orderNumber) {
+      orderData.orderNumber = await generateOrderNumber(organizationId);
+    }
+
+    // Validate Customer
+    if (
+      !orderData.customerId ||
       !mongoose.Types.ObjectId.isValid(orderData.customerId)
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid customer ID.",
+        message: "Please select a valid customer",
       });
     }
 
-    if (!orderData.customerId) {
-      orderData.customerId = req.user?._id || req.user?.userId;
+    // Normalize status
+    if (orderData.status) {
+      const status = String(orderData.status).trim().toLowerCase();
+
+      const statusMap = {
+        confirmed: "Approved",
+        pending: "Pending",
+        draft: "Draft",
+        approved: "Approved",
+        shipped: "Shipped",
+        delivered: "Delivered",
+        processing: "Processing",
+        completed: "Completed",
+        cancelled: "Cancelled",
+        "on hold": "On Hold",
+        "pending approval": "Pending Approval",
+        "awaiting payment": "Awaiting Payment",
+      };
+
+      orderData.status = statusMap[status] || orderData.status;
     }
 
-    if (!orderData.salesOwner) {
-      orderData.salesOwner = req.user?.name || "Sales Admin";
+    // Normalize payment status
+    if (orderData.paymentStatus) {
+      const paymentStatus = String(
+        orderData.paymentStatus
+      ).trim().toLowerCase();
+
+      const paymentStatusMap = {
+        paid: "Paid",
+        unpaid: "Unpaid",
+        pending: "Unpaid",
+        failed: "Unpaid",
+        partial: "Partial",
+        refunded: "Refunded",
+      };
+
+      orderData.paymentStatus =
+        paymentStatusMap[paymentStatus] || orderData.paymentStatus;
     }
 
+    // Billing address fallback
     if (!orderData.billingAddress) {
-      orderData.billingAddress = typeof req.body.address === 'string' ? req.body.address : "Company Headquarters";
+      orderData.billingAddress =
+        req.body.address || "Company Headquarters";
     }
 
-    // --------------------------------------------------------
-    // Validate Order Items
-    // --------------------------------------------------------
+    // Validate order items
+    if (!Array.isArray(orderData.items) || orderData.items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one order item is required",
+      });
+    }
 
-    await validateOrderItems(
-      orderData.items,
-      organizationId
-    );
+    await validateOrderItems(orderData.items, organizationId);
 
+    // Calculate item totals
     let subtotal = 0;
     let discountTotal = 0;
     let taxTotal = 0;
 
-    for (const item of orderData.items) {
-      item.lineSubtotal = item.unitPrice * item.quantity;
-      item.lineDiscount = item.lineSubtotal * ((item.discountPct || 0) / 100);
-      item.lineTax = (item.lineSubtotal - item.lineDiscount) * ((item.taxPct || 0) / 100);
-      item.lineTotal = item.lineSubtotal - item.lineDiscount + item.lineTax;
+    orderData.items = orderData.items.map((item) => {
+      const quantity = Number(item.quantity) || 1;
+      const unitPrice = Number(item.unitPrice) || 0;
+      const discountPct = Number(item.discountPct) || 0;
+      const taxPct = Number(item.taxPct) || 0;
 
-      subtotal += item.lineSubtotal;
-      discountTotal += item.lineDiscount;
-      taxTotal += item.lineTax;
-    }
+      const lineSubtotal = unitPrice * quantity;
+      const lineDiscount = (lineSubtotal * discountPct) / 100;
+      const taxableAmount = lineSubtotal - lineDiscount;
+      const lineTax = (taxableAmount * taxPct) / 100;
+      const lineTotal = taxableAmount + lineTax;
 
-    if (orderData.subtotal === undefined) orderData.subtotal = subtotal;
-    if (orderData.discountTotal === undefined) orderData.discountTotal = discountTotal;
-    if (orderData.taxTotal === undefined) orderData.taxTotal = taxTotal;
-    if (orderData.grandTotal === undefined) orderData.grandTotal = subtotal - discountTotal + taxTotal;
-    if (orderData.totalAmount === undefined) orderData.totalAmount = orderData.grandTotal;
+      subtotal += lineSubtotal;
+      discountTotal += lineDiscount;
+      taxTotal += lineTax;
 
-    // --------------------------------------------------------
-    // Remove Physical Product Fields
-    // --------------------------------------------------------
+      return {
+        ...item,
+        quantity,
+        unitPrice,
+        discountPct,
+        taxPct,
+        lineSubtotal,
+        lineDiscount,
+        lineTax,
+        lineTotal,
+      };
+    });
 
+    // Save totals according to schema fields
+    orderData.subtotal = subtotal;
+    orderData.summaryDiscount =
+      Number(orderData.summaryDiscount) || discountTotal;
+    orderData.summaryTax =
+      Number(orderData.summaryTax) || taxTotal;
+
+    orderData.grandTotal =
+      subtotal -
+      orderData.summaryDiscount +
+      orderData.summaryTax +
+      (Number(orderData.adjustment) || 0);
+
+    // Remove unsupported fields
     delete orderData.tenantId;
     delete orderData.deliveryDate;
     delete orderData.shippingAddress;
@@ -263,60 +508,122 @@ exports.createOrder = async (req, res) => {
     delete orderData.trackingNumber;
     delete orderData.expectedDeliveryDate;
     delete orderData.deliveryStatus;
+    delete orderData.orderStatus;
+    delete orderData.salesRep;
+    delete orderData.orderValue;
 
-    // --------------------------------------------------------
-    // Create Order
-    // --------------------------------------------------------
+    const newOrder = new Order(orderData);
 
-    const order = new Order(orderData);
+    await newOrder.save();
 
-    await order.save();
+    const populatedOrder = await Order.findById(newOrder._id)
+      .populate("salesOwner", "name email")
+      .populate(
+        "items.productId",
+        "productName productCode productType version"
+      );
 
-    // --------------------------------------------------------
-    // Populate Product References
-    // --------------------------------------------------------
-
-    await order.populate(
-      "items.productId",
-      "productName productCode productType version"
-    );
-
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      data: order,
-      message: "Software order created successfully.",
+      message: "Order created successfully",
+      data: populatedOrder,
     });
+
   } catch (error) {
-    console.error(
-      "Error creating software order:",
-      error
-    );
+    console.error("Create Order Error:", error);
 
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "An order with this order number already exists.",
+        message: "Order number already exists",
       });
     }
 
-    const isClientError =
+    if (
       error.name === "ValidationError" ||
-      error.name === "CastError" ||
-      /Order must contain|Product|Invalid product/i.test(error.message || "");
+      error.name === "CastError"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
 
-    res.status(isClientError ? 400 : 500).json({
+    return res.status(500).json({
       success: false,
-      message:
-        error.message ||
-        "Failed to create software order.",
+      message: "Failed to create order",
+      error: error.message,
     });
   }
 };
-
 // ============================================================
 // Get All Orders
 // ============================================================
 
+// exports.getAllOrders = async (req, res) => {
+//   try {
+//     const organizationId = getOrganizationId(req);
+
+//     if (!organizationId) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Organization ID is required.",
+//       });
+//     }
+
+//     const orders = await Order.find({
+//       organization: organizationId,
+//     })
+//       // .populate(
+//       //   "customerId",
+//       //   "customerName email phone"
+//       // )
+//       .populate(
+//         "items.productId",
+//         "productName productCode productType version"
+//       )
+//       .sort({
+//         createdAt: -1,
+//       });
+
+//     // --------------------------------------------------------
+//     // Frontend Compatibility Mapping
+//     // --------------------------------------------------------
+
+//     const mappedOrders = orders.map((order) => {
+//       const orderObj = order.toObject();
+
+//       orderObj.id = orderObj._id;
+
+//       // Keep frontend aliases if your existing UI uses them
+//       orderObj.orderValue = orderObj.grandTotal;
+//       orderObj.orderStatus = orderObj.status;
+//       orderObj.salesRep = orderObj.salesOwner;
+
+//       orderObj.notes = {
+//         internal: orderObj.internalNotes || "",
+//         customer: orderObj.customerNotes || "",
+//       };
+
+//       return orderObj;
+//     });
+
+//     res.status(200).json({
+//       success: true,
+//       data: mappedOrders,
+//     });
+//   } catch (error) {
+//     console.error(
+//       "Error fetching software orders:",
+//       error
+//     );
+
+//     res.status(500).json({
+//       success: false,
+//       message: "Failed to fetch orders.",
+//     });
+//   }
+// };
 exports.getAllOrders = async (req, res) => {
   try {
     const organizationId = getOrganizationId(req);
@@ -324,64 +631,70 @@ exports.getAllOrders = async (req, res) => {
     if (!organizationId) {
       return res.status(400).json({
         success: false,
-        message: "Organization ID is required.",
+        message: "Organization not found",
       });
     }
 
-    const orders = await Order.find({
+    const userId = req.user?.id || req.user?._id || req.user?.userId;
+    const role = req.user?.role?.toLowerCase();
+
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID",
+      });
+    }
+
+    // Organization-wise filtering
+    const query = {
       organization: organizationId,
-    })
-      // .populate(
-      //   "customerId",
-      //   "customerName email phone"
-      // )
+    };
+
+    // Employee can see only their own orders
+    if (role === "employee") {
+      query.salesOwner = userId;
+    }
+
+    const orders = await Order.find(query)
+      .populate("salesOwner", "name email")
       .populate(
         "items.productId",
         "productName productCode productType version"
       )
-      .sort({
-        createdAt: -1,
-      });
-
-    // --------------------------------------------------------
-    // Frontend Compatibility Mapping
-    // --------------------------------------------------------
+      .sort({ createdAt: -1 });
 
     const mappedOrders = orders.map((order) => {
       const orderObj = order.toObject();
 
-      orderObj.id = orderObj._id;
-
-      // Keep frontend aliases if your existing UI uses them
-      orderObj.orderValue = orderObj.grandTotal;
-      orderObj.orderStatus = orderObj.status;
-      orderObj.salesRep = orderObj.salesOwner;
-
-      orderObj.notes = {
-        internal: orderObj.internalNotes || "",
-        customer: orderObj.customerNotes || "",
+      return {
+        ...orderObj,
+        id: orderObj._id,
+        orderValue: orderObj.grandTotal,
+        orderStatus: orderObj.status,
+        salesRep: orderObj.salesOwner,
+        notes: {
+          internal: orderObj.internalNotes || "",
+          customer: orderObj.customerNotes || "",
+        },
       };
-
-      return orderObj;
     });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
+      message: "Orders fetched successfully",
       data: mappedOrders,
     });
-  } catch (error) {
-    console.error(
-      "Error fetching software orders:",
-      error
-    );
 
-    res.status(500).json({
+  } catch (error) {
+    console.error("Get All Orders Error:", error);
+
+    return res.status(500).json({
       success: false,
-      message: "Failed to fetch orders.",
+      message: "Failed to fetch orders",
+      error: error.message,
     });
   }
 };
-
 // ============================================================
 // Get Single Order
 // ============================================================
@@ -459,14 +772,489 @@ exports.getOrderById = async (req, res) => {
 // Update Order
 // ============================================================
 
+// exports.updateOrder = async (req, res) => {
+//   try {
+//     const organizationId = getOrganizationId(req);
+//     const orderId = req.params.id;
+
+//     // --------------------------------------------------------
+//     // Validate Organization
+//     // --------------------------------------------------------
+
+//     if (!organizationId) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Organization ID is required.",
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // Validate Order ID
+//     // --------------------------------------------------------
+
+//     if (!mongoose.Types.ObjectId.isValid(orderId)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid order ID.",
+//       });
+//     }
+
+//     logger.info(`Attempting to update software order: ${orderId}`, {
+//       organizationId,
+//     });
+
+//     // --------------------------------------------------------
+//     // Clone Request Body
+//     // --------------------------------------------------------
+
+//     const updateData = {
+//       ...req.body,
+//     };
+
+//     // --------------------------------------------------------
+//     // FRONTEND COMPATIBILITY ALIASES
+//     // --------------------------------------------------------
+//     // GET response currently exposes:
+//     //
+//     // orderStatus -> status
+//     // salesRep    -> salesOwner
+//     // orderValue  -> grandTotal
+//     // notes       -> internalNotes/customerNotes
+//     //
+//     // Convert these aliases before updating MongoDB.
+//     // --------------------------------------------------------
+
+//     if (updateData.orderStatus !== undefined) {
+//       updateData.status = updateData.orderStatus;
+
+//       delete updateData.orderStatus;
+//     }
+
+//     if (updateData.salesRep !== undefined) {
+//       updateData.salesOwner = updateData.salesRep;
+
+//       delete updateData.salesRep;
+//     }
+
+//     if (updateData.orderValue !== undefined) {
+//       updateData.grandTotal = updateData.orderValue;
+
+//       delete updateData.orderValue;
+//     }
+
+//     // --------------------------------------------------------
+//     // NOTES COMPATIBILITY
+//     // --------------------------------------------------------
+
+//     if (updateData.notes) {
+//       if (
+//         updateData.notes.internal !== undefined &&
+//         updateData.internalNotes === undefined
+//       ) {
+//         updateData.internalNotes = updateData.notes.internal;
+//       }
+
+//       if (
+//         updateData.notes.customer !== undefined &&
+//         updateData.customerNotes === undefined
+//       ) {
+//         updateData.customerNotes = updateData.notes.customer;
+//       }
+
+//       delete updateData.notes;
+//     }
+
+//     // --------------------------------------------------------
+//     // PREVENT ORGANIZATION / TENANT MANIPULATION
+//     // --------------------------------------------------------
+
+//     delete updateData.organization;
+//     delete updateData.organizationId;
+//     delete updateData.tenantId;
+
+//     // --------------------------------------------------------
+//     // PREVENT IMMUTABLE FIELD CHANGES
+//     // --------------------------------------------------------
+
+//     delete updateData._id;
+//     delete updateData.id;
+//     delete updateData.__v;
+
+//     delete updateData.orderNumber;
+//     delete updateData.createdAt;
+//     delete updateData.updatedAt;
+
+//     // --------------------------------------------------------
+//     // REMOVE OLD PHYSICAL PRODUCT FIELDS
+//     // --------------------------------------------------------
+
+//     delete updateData.deliveryDate;
+//     delete updateData.expectedDeliveryDate;
+//     delete updateData.shippingAddress;
+//     delete updateData.sameAsBilling;
+//     delete updateData.shippingCharges;
+//     delete updateData.deliveryMethod;
+//     delete updateData.trackingNumber;
+//     delete updateData.deliveryStatus;
+
+//     // --------------------------------------------------------
+//     // REMOVE OLD PRODUCT / INVENTORY FIELDS
+//     // --------------------------------------------------------
+
+//     delete updateData.products;
+//     delete updateData.stockQuantity;
+//     delete updateData.stockStatus;
+//     delete updateData.warehouse;
+//     delete updateData.uom;
+
+//     // --------------------------------------------------------
+//     // VALIDATE SOFTWARE ORDER ITEMS
+//     // --------------------------------------------------------
+
+//   if (updateData.items !== undefined) {
+//   if (!Array.isArray(updateData.items)) {
+//     return res.status(400).json({
+//       success: false,
+//       message: "Order items must be an array.",
+//     });
+//   }
+
+//   if (updateData.items.length === 0) {
+//     return res.status(400).json({
+//       success: false,
+//       message:
+//         "At least one software product is required.",
+//     });
+//   }
+
+//   // ------------------------------------------------------
+//   // Normalize populated productId
+//   // ------------------------------------------------------
+//   //
+//   // GET order can return:
+//   //
+//   // productId: {
+//   //   _id: "...",
+//   //   productName: "...",
+//   //   ...
+//   // }
+//   //
+//   // But database validation requires:
+//   //
+//   // productId: "..."
+//   //
+//   // ------------------------------------------------------
+
+//   updateData.items = updateData.items.map((item) => {
+//     const normalizedItem = {
+//       ...item,
+//     };
+
+//     if (
+//       normalizedItem.productId &&
+//       typeof normalizedItem.productId === "object"
+//     ) {
+//       normalizedItem.productId =
+//         normalizedItem.productId._id ||
+//         normalizedItem.productId.id;
+//     }
+
+//     return normalizedItem;
+//   });
+
+//   await validateOrderItems(
+//     updateData.items,
+//     organizationId
+//   );
+// }
+
+//     // --------------------------------------------------------
+//     // VALIDATE STATUS
+//     // --------------------------------------------------------
+
+//     const allowedStatuses = [
+//       "Draft",
+//       "Pending",
+//       "Pending Approval",
+//       "Approved",
+//       "Shipped",
+//       "Delivered",
+//       "Processing",
+//       "Awaiting Payment",
+//       "Completed",
+//       "Cancelled",
+//       "On Hold",
+//       "Unpaid",
+//       "Partially Paid",
+//       "Paid",
+//       "Refunded",
+//       "Partially Refunded",
+//     ];
+
+//     if (
+//       updateData.status !== undefined &&
+//       !allowedStatuses.includes(updateData.status)
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: `Invalid order status: ${updateData.status}`,
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // VALIDATE PRIORITY
+//     // --------------------------------------------------------
+
+//     const allowedPriorities = [
+//       "Low",
+//       "Medium",
+//       "High",
+//       "Urgent",
+//     ];
+
+//     if (
+//       updateData.priority !== undefined &&
+//       !allowedPriorities.includes(updateData.priority)
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: `Invalid priority: ${updateData.priority}`,
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // VALIDATE PAYMENT STATUS
+//     // --------------------------------------------------------
+
+//     const allowedPaymentStatuses = [
+//       "Unpaid",
+//       "Partially Paid",
+//       "Paid",
+//       "Refunded",
+//       "Partially Refunded",
+//     ];
+
+//     if (
+//       updateData.paymentStatus !== undefined &&
+//       !allowedPaymentStatuses.includes(
+//         updateData.paymentStatus
+//       )
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: `Invalid payment status: ${updateData.paymentStatus}`,
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // VALIDATE PROVISIONING STATUS
+//     // --------------------------------------------------------
+
+//     const allowedProvisioningStatuses = [
+//       "Pending",
+//       "Processing",
+//       "Provisioned",
+//       "Failed",
+//     ];
+
+//     if (
+//       updateData.provisioningStatus !== undefined &&
+//       !allowedProvisioningStatuses.includes(
+//         updateData.provisioningStatus
+//       )
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: `Invalid provisioning status: ${updateData.provisioningStatus}`,
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // VALIDATE DELIVERY TYPE
+//     // --------------------------------------------------------
+
+//     const allowedDeliveryTypes = [
+//       "Instant Download",
+//       "Email",
+//       "License Key",
+//       "Domain Activation",
+//       "Manual Activation",
+//       "Account Provisioning",
+//     ];
+
+//     if (
+//       updateData.deliveryType !== undefined &&
+//       !allowedDeliveryTypes.includes(
+//         updateData.deliveryType
+//       )
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: `Invalid delivery type: ${updateData.deliveryType}`,
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // VALIDATE PAYMENT METHOD
+//     // --------------------------------------------------------
+
+//     const allowedPaymentMethods = [
+//       "Cash",
+//       "Card",
+//       "Credit Card",
+//       "UPI",
+//       "Bank Transfer",
+//       "Cheque",
+//       "Online",
+//       "Other",
+//     ];
+
+//     if (
+//       updateData.paymentMethod !== undefined &&
+//       !allowedPaymentMethods.includes(
+//         updateData.paymentMethod
+//       )
+//     ) {
+//       return res.status(400).json({
+//         success: false,
+//         message: `Invalid payment method: ${updateData.paymentMethod}`,
+//       });
+//     }
+
+//     if (updateData.items && Array.isArray(updateData.items)) {
+//       await validateOrderItems(updateData.items, organizationId);
+//     }
+
+//     // --------------------------------------------------------
+//     // PREVENT CLIENT FROM MANUALLY CHANGING PROVISIONED DATE
+//     // --------------------------------------------------------
+
+//     delete updateData.provisionedAt;
+
+//     // --------------------------------------------------------
+//     // FIND ORDER
+//     // --------------------------------------------------------
+
+//     const existingOrder = await Order.findOne({
+//       _id: orderId,
+//       organization: organizationId,
+//     });
+
+//     if (!existingOrder) {
+//       logger.warn("Update failed: Order not found", {
+//         orderId,
+//         organizationId,
+//       });
+
+//       return res.status(404).json({
+//         success: false,
+//         message: "Order not found.",
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // HANDLE PROVISIONING DATE
+//     // --------------------------------------------------------
+//     // When provisioningStatus becomes Provisioned,
+//     // automatically set provisionedAt.
+//     // --------------------------------------------------------
+
+//     if (
+//       updateData.provisioningStatus ===
+//       "Provisioned"
+//     ) {
+//       updateData.provisionedAt = new Date();
+//     }
+
+//     // --------------------------------------------------------
+//     // UPDATE ORDER
+//     // --------------------------------------------------------
+
+//     const order = await Order.findOneAndUpdate(
+//       {
+//         _id: orderId,
+//         organization: organizationId,
+//       },
+//       {
+//         $set: updateData,
+//       },
+//       {
+//         new: true,
+//         runValidators: true,
+//       }
+//     ).populate(
+//       "items.productId",
+//       "productName productCode productType version"
+//     );
+
+//     logger.info(`order : ${order}`);
+
+//     // --------------------------------------------------------
+//     // SAFETY CHECK
+//     // --------------------------------------------------------
+
+//     if (!order) {
+//       logger.warn(
+//         "Update failed after validation: Order not found",
+//         {
+//           orderId,
+//           organizationId,
+//         }
+//       );
+
+//       return res.status(404).json({
+//         success: false,
+//         message: "Order not found.",
+//       });
+//     }
+
+//     // --------------------------------------------------------
+//     // LOG SUCCESS
+//     // --------------------------------------------------------
+
+//     logger.info(
+//       `Software order updated successfully: ${orderId}`,
+//       {
+//         organizationId,
+//       }
+//     );
+
+//     // --------------------------------------------------------
+//     // RESPONSE
+//     // --------------------------------------------------------
+
+//     return res.status(200).json({
+//       success: true,
+//       data: order,
+//       message: "Software order updated successfully.",
+//     });
+//   } catch (error) {
+//     logger.error(
+//       "Error updating software order:",
+//       {
+//         orderId: req.params.id,
+//         error: error.message,
+//         stack: error.stack,
+//       }
+//     );
+
+//     return res.status(500).json({
+//       success: false,
+//       message:
+//         error.message ||
+//         "Failed to update software order.",
+//     });
+//   }
+// };
 exports.updateOrder = async (req, res) => {
   try {
     const organizationId = getOrganizationId(req);
     const orderId = req.params.id;
 
-    // --------------------------------------------------------
-    // Validate Organization
-    // --------------------------------------------------------
+    const userId =
+      req.user?.id || req.user?._id || req.user?.userId;
+
+    const role = req.user?.role?.toLowerCase();
 
     if (!organizationId) {
       return res.status(400).json({
@@ -475,10 +1263,6 @@ exports.updateOrder = async (req, res) => {
       });
     }
 
-    // --------------------------------------------------------
-    // Validate Order ID
-    // --------------------------------------------------------
-
     if (!mongoose.Types.ObjectId.isValid(orderId)) {
       return res.status(400).json({
         success: false,
@@ -486,46 +1270,46 @@ exports.updateOrder = async (req, res) => {
       });
     }
 
+    if (
+      !userId ||
+      !mongoose.Types.ObjectId.isValid(userId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID.",
+      });
+    }
+
     logger.info(`Attempting to update software order: ${orderId}`, {
       organizationId,
     });
 
-    // --------------------------------------------------------
-    // Clone Request Body
-    // --------------------------------------------------------
-
-    const updateData = {
-      ...req.body,
-    };
+    const updateData = { ...req.body };
 
     // --------------------------------------------------------
     // FRONTEND COMPATIBILITY ALIASES
     // --------------------------------------------------------
-    // GET response currently exposes:
-    //
-    // orderStatus -> status
-    // salesRep    -> salesOwner
-    // orderValue  -> grandTotal
-    // notes       -> internalNotes/customerNotes
-    //
-    // Convert these aliases before updating MongoDB.
-    // --------------------------------------------------------
 
     if (updateData.orderStatus !== undefined) {
       updateData.status = updateData.orderStatus;
-
       delete updateData.orderStatus;
     }
 
-    if (updateData.salesRep !== undefined) {
-      updateData.salesOwner = updateData.salesRep;
+    // if (updateData.salesRep !== undefined) {
+    //   updateData.salesOwner = updateData.salesRep;
+    //   delete updateData.salesRep;
+    // }
+    if (
+  updateData.salesOwner === undefined &&
+  updateData.salesRep !== undefined
+) {
+  updateData.salesOwner = updateData.salesRep;
+}
 
-      delete updateData.salesRep;
-    }
+delete updateData.salesRep;
 
     if (updateData.orderValue !== undefined) {
       updateData.grandTotal = updateData.orderValue;
-
       delete updateData.orderValue;
     }
 
@@ -549,6 +1333,36 @@ exports.updateOrder = async (req, res) => {
       }
 
       delete updateData.notes;
+    }
+
+    // --------------------------------------------------------
+    // PREVENT EMPLOYEE FROM CHANGING SALES OWNER
+    // --------------------------------------------------------
+
+    if (role === "employee") {
+      delete updateData.salesOwner;
+    } else if (updateData.salesOwner !== undefined) {
+      // Normalize populated salesOwner object
+      if (typeof updateData.salesOwner === "object") {
+        updateData.salesOwner =
+          updateData.salesOwner?._id ||
+          updateData.salesOwner?.id;
+      }
+
+      if (
+        !mongoose.Types.ObjectId.isValid(
+          updateData.salesOwner
+        )
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid sales representative ID.",
+        });
+      }
+
+      updateData.salesOwner = new mongoose.Types.ObjectId(
+        updateData.salesOwner
+      );
     }
 
     // --------------------------------------------------------
@@ -598,62 +1412,41 @@ exports.updateOrder = async (req, res) => {
     // VALIDATE SOFTWARE ORDER ITEMS
     // --------------------------------------------------------
 
-  if (updateData.items !== undefined) {
-  if (!Array.isArray(updateData.items)) {
-    return res.status(400).json({
-      success: false,
-      message: "Order items must be an array.",
-    });
-  }
+    if (updateData.items !== undefined) {
+      if (!Array.isArray(updateData.items)) {
+        return res.status(400).json({
+          success: false,
+          message: "Order items must be an array.",
+        });
+      }
 
-  if (updateData.items.length === 0) {
-    return res.status(400).json({
-      success: false,
-      message:
-        "At least one software product is required.",
-    });
-  }
+      if (updateData.items.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "At least one software product is required.",
+        });
+      }
 
-  // ------------------------------------------------------
-  // Normalize populated productId
-  // ------------------------------------------------------
-  //
-  // GET order can return:
-  //
-  // productId: {
-  //   _id: "...",
-  //   productName: "...",
-  //   ...
-  // }
-  //
-  // But database validation requires:
-  //
-  // productId: "..."
-  //
-  // ------------------------------------------------------
+      updateData.items = updateData.items.map((item) => {
+        const normalizedItem = { ...item };
 
-  updateData.items = updateData.items.map((item) => {
-    const normalizedItem = {
-      ...item,
-    };
+        if (
+          normalizedItem.productId &&
+          typeof normalizedItem.productId === "object"
+        ) {
+          normalizedItem.productId =
+            normalizedItem.productId._id ||
+            normalizedItem.productId.id;
+        }
 
-    if (
-      normalizedItem.productId &&
-      typeof normalizedItem.productId === "object"
-    ) {
-      normalizedItem.productId =
-        normalizedItem.productId._id ||
-        normalizedItem.productId.id;
+        return normalizedItem;
+      });
+
+      await validateOrderItems(
+        updateData.items,
+        organizationId
+      );
     }
-
-    return normalizedItem;
-  });
-
-  await validateOrderItems(
-    updateData.items,
-    organizationId
-  );
-}
 
     // --------------------------------------------------------
     // VALIDATE STATUS
@@ -771,9 +1564,7 @@ exports.updateOrder = async (req, res) => {
 
     if (
       updateData.deliveryType !== undefined &&
-      !allowedDeliveryTypes.includes(
-        updateData.deliveryType
-      )
+      !allowedDeliveryTypes.includes(updateData.deliveryType)
     ) {
       return res.status(400).json({
         success: false,
@@ -798,18 +1589,12 @@ exports.updateOrder = async (req, res) => {
 
     if (
       updateData.paymentMethod !== undefined &&
-      !allowedPaymentMethods.includes(
-        updateData.paymentMethod
-      )
+      !allowedPaymentMethods.includes(updateData.paymentMethod)
     ) {
       return res.status(400).json({
         success: false,
         message: `Invalid payment method: ${updateData.paymentMethod}`,
       });
-    }
-
-    if (updateData.items && Array.isArray(updateData.items)) {
-      await validateOrderItems(updateData.items, organizationId);
     }
 
     // --------------------------------------------------------
@@ -819,13 +1604,19 @@ exports.updateOrder = async (req, res) => {
     delete updateData.provisionedAt;
 
     // --------------------------------------------------------
-    // FIND ORDER
+    // FIND ORDER WITH EMPLOYEE OWNERSHIP
     // --------------------------------------------------------
 
-    const existingOrder = await Order.findOne({
+    const query = {
       _id: orderId,
       organization: organizationId,
-    });
+    };
+
+    if (role === "employee") {
+      query.salesOwner = userId;
+    }
+
+    const existingOrder = await Order.findOne(query);
 
     if (!existingOrder) {
       logger.warn("Update failed: Order not found", {
@@ -842,14 +1633,8 @@ exports.updateOrder = async (req, res) => {
     // --------------------------------------------------------
     // HANDLE PROVISIONING DATE
     // --------------------------------------------------------
-    // When provisioningStatus becomes Provisioned,
-    // automatically set provisionedAt.
-    // --------------------------------------------------------
 
-    if (
-      updateData.provisioningStatus ===
-      "Provisioned"
-    ) {
+    if (updateData.provisioningStatus === "Provisioned") {
       updateData.provisionedAt = new Date();
     }
 
@@ -858,10 +1643,7 @@ exports.updateOrder = async (req, res) => {
     // --------------------------------------------------------
 
     const order = await Order.findOneAndUpdate(
-      {
-        _id: orderId,
-        organization: organizationId,
-      },
+      query,
       {
         $set: updateData,
       },
@@ -869,79 +1651,109 @@ exports.updateOrder = async (req, res) => {
         new: true,
         runValidators: true,
       }
-    ).populate(
-      "items.productId",
-      "productName productCode productType version"
-    );
-
-    logger.info(`order : ${order}`);
-
-    // --------------------------------------------------------
-    // SAFETY CHECK
-    // --------------------------------------------------------
-
-    if (!order) {
-      logger.warn(
-        "Update failed after validation: Order not found",
-        {
-          orderId,
-          organizationId,
-        }
+    )
+      .populate("salesOwner", "name email")
+      .populate(
+        "items.productId",
+        "productName productCode productType version"
       );
 
+    if (!order) {
       return res.status(404).json({
         success: false,
         message: "Order not found.",
       });
     }
 
-    // --------------------------------------------------------
-    // LOG SUCCESS
-    // --------------------------------------------------------
-
-    logger.info(
-      `Software order updated successfully: ${orderId}`,
-      {
-        organizationId,
-      }
-    );
-
-    // --------------------------------------------------------
-    // RESPONSE
-    // --------------------------------------------------------
+    logger.info(`Software order updated successfully: ${orderId}`, {
+      organizationId,
+    });
 
     return res.status(200).json({
       success: true,
       data: order,
       message: "Software order updated successfully.",
     });
-  } catch (error) {
-    logger.error(
-      "Error updating software order:",
-      {
-        orderId: req.params.id,
-        error: error.message,
-        stack: error.stack,
-      }
-    );
 
-    return res.status(500).json({
+  } catch (error) {
+    logger.error("Error updating software order:", {
+      orderId: req.params.id,
+      error: error.message,
+      stack: error.stack,
+    });
+
+    return res.status(
+      error.name === "ValidationError" ||
+      error.name === "CastError"
+        ? 400
+        : 500
+    ).json({
       success: false,
       message:
-        error.message ||
-        "Failed to update software order.",
+        error.message || "Failed to update software order.",
     });
   }
 };
-
 // ============================================================
 // Delete Order
 // ============================================================
 
+// exports.deleteOrder = async (req, res) => {
+//   try {
+//     const organizationId = getOrganizationId(req);
+//     const orderId = req.params.id;
+
+//     if (!organizationId) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Organization ID is required.",
+//       });
+//     }
+
+//     if (!mongoose.Types.ObjectId.isValid(orderId)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid order ID.",
+//       });
+//     }
+
+//     const order = await Order.findOneAndDelete({
+//       _id: orderId,
+//       organization: organizationId,
+//     });
+
+//     if (!order) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Order not found.",
+//       });
+//     }
+
+//     res.status(200).json({
+//       success: true,
+//       message: "Order deleted successfully.",
+//     });
+//   } catch (error) {
+//     console.error(
+//       "Error deleting software order:",
+//       error
+//     );
+
+//     res.status(500).json({
+//       success: false,
+//       message: "Failed to delete order.",
+//     });
+//   }
+// };
 exports.deleteOrder = async (req, res) => {
   try {
     const organizationId = getOrganizationId(req);
     const orderId = req.params.id;
+
+    const userId =
+      req.user?.id || req.user?._id || req.user?.userId;
+
+    const role = req.user?.role?.toLowerCase();
 
     if (!organizationId) {
       return res.status(400).json({
@@ -957,10 +1769,27 @@ exports.deleteOrder = async (req, res) => {
       });
     }
 
-    const order = await Order.findOneAndDelete({
+    if (
+      !userId ||
+      !mongoose.Types.ObjectId.isValid(userId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID.",
+      });
+    }
+
+    const query = {
       _id: orderId,
       organization: organizationId,
-    });
+    };
+
+    // Employee can delete only their own orders
+    if (role === "employee") {
+      query.salesOwner = userId;
+    }
+
+    const order = await Order.findOneAndDelete(query);
 
     if (!order) {
       return res.status(404).json({
@@ -969,23 +1798,20 @@ exports.deleteOrder = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Order deleted successfully.",
     });
-  } catch (error) {
-    console.error(
-      "Error deleting software order:",
-      error
-    );
 
-    res.status(500).json({
+  } catch (error) {
+    console.error("Error deleting software order:", error);
+
+    return res.status(500).json({
       success: false,
       message: "Failed to delete order.",
     });
   }
 };
-
 // ============================================================
 // Email Customer
 // ============================================================

@@ -668,7 +668,7 @@ export default function NewOrderForm() {
           {/* 2. Customer Information */}
           <div className="collapse collapse-arrow bg-base-100 border border-base-300 rounded-xl">
             <input type="checkbox" defaultChecked />
-            <div className="collapse-title text-lg font-semibold border-b border-base-200">2. Customer Information</div>
+            <div className="collapse-title text-lg font-semibold border-b border-base-200">2. Customer Information </div>
             <div className="collapse-content pt-5 space-y-4">
               <FormRow label="Customer Account" required error={errors.customerId?.message}>
                 <div className="flex gap-2">

@@ -106,13 +106,16 @@ export default function AllOrders() {
     enabled: editModalOpen,
   });
 
-  const salesReps = useMemo(() => {
-    return (
-      repsData?.data
-        ?.map((r: any) => r.memberId?.name || r.name || r.fullName)
-        .filter(Boolean) || []
-    );
-  }, [repsData]);
+const salesReps = useMemo(() => {
+  return (
+    repsData?.data
+      ?.map((r: any) => ({
+        id: r.memberId?._id,
+        name: r.memberId?.name || r.name || r.fullName,
+      }))
+      .filter((rep: any) => rep.id && rep.name) || []
+  );
+}, [repsData]);
 
   const { data: accountsData } = useQuery({
     queryKey: ["accounts", auth.slug],
@@ -305,6 +308,18 @@ export default function AllOrders() {
   };
   const orders = data?.data || [];
   console.log(orders);
+  const getEmployeeName = (employee: any) => {
+  if (!employee) return "";
+
+  if (typeof employee === "string") return employee;
+
+  return (
+    employee.name ||
+    employee.memberId?.name ||
+    employee.fullName ||
+    ""
+  );
+};
   // Mutations
   const updateMutation = useMutation({
     mutationFn: (vars: { id: string; payload: Partial<Order> }) =>
@@ -491,9 +506,8 @@ export default function AllOrders() {
     const editPayload = {
       ...orderToEdit,
 
-      // salesRep: orderToEdit.salesOwner || orderToEdit.salesRep,
-      salesRep: orderToEdit.salesRep,
-      salesOwner: orderToEdit.salesRep,
+      
+    salesOwner: orderToEdit.salesOwner,
       orderStatus: orderToEdit.status || orderToEdit.orderStatus,
       orderValue: orderToEdit.grandTotal ?? orderToEdit.orderValue,
 
@@ -643,23 +657,19 @@ export default function AllOrders() {
     }
   };
 
-  // Filtering
-  // const filteredOrders = useMemo(() => {
-  //   return orders.filter(o =>
-  //     o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-  //     o.customerName.toLowerCase().includes(search.toLowerCase()) ||
-  //     o.salesRep.toLowerCase().includes(search.toLowerCase())
-  //   );
-  // }, [orders, search]);
+ 
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o: any) => {
-      const searchMatch =
-        (o.orderNumber || "").toLowerCase().includes(search.toLowerCase()) ||
-        (o.customerName || "").toLowerCase().includes(search.toLowerCase()) ||
-        (o.salesRep || o.salesOwner || "")
-          .toLowerCase()
-          .includes(search.toLowerCase());
+      const salesRepName = getEmployeeName(o.salesRep);
+const salesOwnerName = getEmployeeName(o.salesOwner);
+
+const searchMatch =
+  (o.orderNumber || "").toLowerCase().includes(search.toLowerCase()) ||
+  (o.customerName || "").toLowerCase().includes(search.toLowerCase()) ||
+  `${salesRepName} ${salesOwnerName}`
+    .toLowerCase()
+    .includes(search.toLowerCase());
 
       const statusMatch =
         statusFilter === "All" ||
@@ -713,6 +723,35 @@ export default function AllOrders() {
       new Date(o.deliveryDate) < new Date() && o.deliveryStatus !== "Delivered",
   ).length;
 
+  const openEditOrder = (order: any) => {
+  const ownerMemberId =
+    typeof order.salesOwner === "object"
+      ? order.salesOwner?._id
+      : order.salesOwner;
+
+  setOrderToEdit({
+    ...order,
+    salesOwner: String(ownerMemberId || ""),
+    items: (order.items || []).map((item: any) => ({
+      ...item,
+      productId:
+        typeof item.productId === "object"
+          ? item.productId?._id
+          : item.productId,
+      productName:
+        item.productName || item.productId?.productName || "",
+      sku: item.sku || item.productId?.productCode || "",
+      sellingPrice: item.sellingPrice ?? item.unitPrice ?? 0,
+      retailPrice: item.retailPrice ?? item.unitPrice ?? 0,
+      costPrice: item.costPrice ?? 0,
+      stock: item.stock ?? 0,
+      quantity: item.quantity ?? 1,
+    })),
+  });
+
+  setEditModalOpen(true);
+};
+
   // Table Definition
   const columnHelper = createColumnHelper<Order>();
   const columns = useMemo(
@@ -749,22 +788,28 @@ export default function AllOrders() {
         header: "Customer",
         cell: (info) => <span className="font-medium">{info.getValue()}</span>,
       }),
-      columnHelper.accessor("salesRep", {
-        header: "Sales Rep",
-        cell: (info) => (
-          <div className="flex items-center gap-2">
-            <img
-              src={
-                info.row.original.salesRepAvatar ||
-                `https://ui-avatars.com/api/?name=${info.getValue()}`
-              }
-              alt="rep"
-              className="w-6 h-6 rounded-full"
-            />
-            <span className="text-xs">{info.getValue()}</span>
-          </div>
-        ),
-      }),
+     columnHelper.accessor("salesRep", {
+  header: "Sales Rep",
+  cell: (info) => {
+    const repName = getEmployeeName(
+      info.row.original.salesRep || info.row.original.salesOwner
+    );
+
+    return (
+      <div className="flex items-center gap-2">
+        <img
+          src={
+            info.row.original.salesRepAvatar ||
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(repName)}`
+          }
+          alt="rep"
+          className="w-6 h-6 rounded-full"
+        />
+        <span className="text-xs">{repName || "Unassigned"}</span>
+      </div>
+    );
+  },
+}),
       columnHelper.accessor("orderDate", {
         header: "Order Date",
         cell: (info) =>
@@ -853,35 +898,9 @@ export default function AllOrders() {
                     console.log("EDIT ORDER DATA:", row.original);
                     console.log("EDIT ITEMS:", row.original.items);
                     console.log("EDIT PRODUCTS:", row.original.products);
-                    // setOrderToEdit(row.original); setEditModalOpen(true);
+                   
 
-                    setOrderToEdit({
-                      ...row.original,
-                      items: (row.original.items || []).map((item: any) => ({
-                        ...item,
-
-                        productId:
-                          typeof item.productId === "object"
-                            ? item.productId._id
-                            : item.productId,
-
-                        productName:
-                          item.productName || item.productId?.productName || "",
-
-                        sku: item.sku || item.productId?.productCode || "",
-
-                        sellingPrice: item.sellingPrice ?? item.unitPrice ?? 0,
-
-                        retailPrice: item.retailPrice ?? item.unitPrice ?? 0,
-
-                        costPrice: item.costPrice ?? 0,
-
-                        stock: item.stock ?? 0,
-
-                        quantity: item.quantity ?? 1,
-                      })),
-                    });
-                    setEditModalOpen(true);
+                    openEditOrder(row.original);
                   }}
                 >
                   <MdEdit /> Edit Order
@@ -933,12 +952,12 @@ export default function AllOrders() {
     <div className="min-h-screen bg-base-200 p-4 md:p-6 font-sans flex flex-col h-full overflow-hidden relative">
       {/* ── Page Header ── */}
       <PageHeader
-        title="All Orders"
+       title={auth?.user?.role==="employee" ? "My Orders" : "All Orders"}
         breadcrumbs={[
           { label: "Dashboard" },
           { label: "Sales" },
           { label: "Orders" },
-          { label: "All Orders", active: true },
+          { label: auth?.user?.role==="employee" ? "My Orders" : "All Orders", active: true },
         ]}
         showRefresh
         onRefresh={() => refetch()}
@@ -1256,13 +1275,15 @@ export default function AllOrders() {
                     <img
                       src={
                         order.salesRepAvatar ||
-                        `https://ui-avatars.com/api/?name=${order.salesRep}`
+                        `https://ui-avatars.com/api/?name=${encodeURIComponent(
+  getEmployeeName(order.salesRep || order.salesOwner)
+)}`
                       }
                       alt="rep"
                       className="w-6 h-6 rounded-full"
                     />
                     <span className="text-xs font-medium">
-                      {order.salesRep}
+                  {getEmployeeName(order.salesRep || order.salesOwner) || "Unassigned"}
                     </span>
                   </div>
                   <span className="font-bold text-success">
@@ -1451,14 +1472,12 @@ export default function AllOrders() {
                   Mark Processing
                 </button>
               )}
-              {/* <button onClick={(e) => triggerSuccess("Invoice generated successfully!", e)} className="btn btn-sm btn-outline"><MdReceipt /> Generate Invoice</button> */}
-              {/* <button onClick={(e) => { if (selectedOrder) handleSendEmail(e, selectedOrder.id); }} className="btn btn-sm btn-outline"><MdEmail /> Email Customer</button> */}
+             
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   if (selectedOrder) {
-                    setOrderToEdit(selectedOrder);
-                    setEditModalOpen(true);
+                    openEditOrder(selectedOrder)
                   }
                 }}
                 className="btn btn-sm btn-outline"
@@ -1522,7 +1541,9 @@ export default function AllOrders() {
                   <p>
                     <span className="text-base-content/50">Sales Rep:</span>{" "}
                     <span className="font-medium">
-                      {selectedOrder?.salesRep}
+                    {getEmployeeName(
+  selectedOrder?.salesRep || selectedOrder?.salesOwner
+) || "Unassigned"}
                     </span>
                   </p>
                   <p>
@@ -1956,29 +1977,33 @@ export default function AllOrders() {
                   <h4 className="font-semibold text-lg">Order Information</h4>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="form-control">
-                      <label className="label">Sales Owner</label>
-                      <select
-                      className="select select-bordered w-full bg-base-100
-text-base-content border-base-300
-focus:outline-none focus:border-primary
-focus:ring-2 focus:ring-primary/20
-hover:border-primary/50 transition-colors"
-                        value={orderToEdit?.salesRep || ""}
-                        onChange={(e) =>
-                          setOrderToEdit((prev: any) =>
-                            prev ? { ...prev, salesRep: e.target.value } : prev,
-                          )
-                        }
-                      >
-                        <option value="">Select Sales Owner</option>
-                        {salesReps.map((rep: string, index: number) => (
-                          <option key={index} value={rep}>
-                            {rep}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                   {auth.user?.role?.toLowerCase() !== "employee" && (
+                  <div className="form-control">
+  <label className="label">Sales Owner</label>
+
+  <select
+    className="select select-bordered w-full bg-base-100
+    text-base-content border-base-300
+    focus:outline-none focus:border-primary
+    focus:ring-2 focus:ring-primary/20
+    hover:border-primary/50 transition-colors"
+    value={orderToEdit?.salesOwner || ""}
+    onChange={(e) =>
+      setOrderToEdit((prev: any) =>
+        prev ? { ...prev, salesOwner: e.target.value } : prev
+      )
+    }
+  >
+    <option value="">Select Sales Owner</option>
+
+    {salesReps.map((rep: any) => (
+      <option key={rep.id} value={rep.id}>
+        {rep.name}
+      </option>
+    ))}
+  </select>
+</div>
+                   )}
 
                     <div className="form-control">
                       <label className="label">Priority</label>

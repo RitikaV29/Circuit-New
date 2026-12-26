@@ -186,10 +186,10 @@ const orderSchema = new mongoose.Schema(
     },
 
     salesOwner: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User", 
+  required: true,
+},
 
     salesRepAvatar: {
       type: String,

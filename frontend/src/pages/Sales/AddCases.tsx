@@ -64,7 +64,17 @@ console.log(products)
     queryFn: () => getSalesReps(auth?.slug || "default-tenant"),
   });
   
-  const salesReps = useMemo(() => repsData?.data?.map((r: any) => r.memberId?.name || r.name || r.fullName).filter(Boolean) || [], [repsData]);
+  // const salesReps = useMemo(() => repsData?.data?.map((r: any) => r.memberId?.name || r.name || r.fullName).filter(Boolean) || [], [repsData]);
+  const salesReps = useMemo(
+  () =>
+    repsData?.data
+      ?.map((r: any) => ({
+        id: r.memberId?._id || r._id,
+        name: r.memberId?.name || r.name || r.fullName,
+      }))
+      .filter((rep: any) => rep.id && rep.name) || [],
+  [repsData]
+);
 const mutation = useMutation({
   mutationFn: (formData: FormData) =>
     createCase(auth.slug || "default-tenant", formData),
@@ -95,11 +105,17 @@ const selectedAccount = accounts.find(
   (account: any) => account._id === wCustomer
 );
 
-  const filteredReps = useMemo(() => {
-    if (!assigneeSearch) return salesReps;
-    return salesReps.filter((rep:string) => rep.toLowerCase().includes(assigneeSearch.toLowerCase()));
-  }, [salesReps, assigneeSearch]);
+  // const filteredReps = useMemo(() => {
+  //   if (!assigneeSearch) return salesReps;
+  //   return salesReps.filter((rep:string) => rep.toLowerCase().includes(assigneeSearch.toLowerCase()));
+  // }, [salesReps, assigneeSearch]);
+const filteredReps = useMemo(() => {
+  if (!assigneeSearch) return salesReps;
 
+  return salesReps.filter((rep: any) =>
+    rep.name.toLowerCase().includes(assigneeSearch.toLowerCase())
+  );
+}, [salesReps, assigneeSearch]);
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) setAttachments([...attachments, ...Array.from(e.target.files)]);
   };
@@ -326,17 +342,9 @@ const selectedAccount = accounts.find(
             <div className="collapse-title text-lg font-semibold border-b border-base-200">3. Assignment & Resolution</div>
             <div className="collapse-content pt-5 overflow-visible">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
+       {auth.user?.role?.toLowerCase() !== "employee" && (     <div>
                   <label className="label py-1"><span className="label-text font-medium">Assigned Representative</span></label>
-                  {/* <div className="dropdown w-full">
-                    <label tabIndex={0} className="btn btn-outline bg-base-100 justify-start font-normal w-full border-base-300">{wAssignee || "-Select Representative-"}</label>
-                    <div tabIndex={0} className="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-full border border-base-300">
-                      <input type="text" placeholder="Search..." className="input input-sm input-bordered w-full mb-2" value={assigneeSearch} onChange={e => setAssigneeSearch(e.target.value)} />
-                      <ul className="max-h-60 overflow-y-auto">
-                        {filteredReps.map((rep:string) => <li key={rep}><a onClick={() => { setValue("assignedRep", rep); (document.activeElement as HTMLElement)?.blur(); }}>{rep}</a></li>)}
-                      </ul>
-                    </div>
-                  </div> */}
+                 
                   
 <div className="relative w-full">
   <button
@@ -344,7 +352,9 @@ const selectedAccount = accounts.find(
     className="btn btn-outline bg-base-100 justify-between font-normal w-full border-base-300"
     onClick={() => setAssigneeOpen((prev) => !prev)}
   >
-    {wAssignee || "-Select Representative-"}
+    {/* {wAssignee || "-Select Representative-"} */}
+    {salesReps.find((rep: any) => rep.id === wAssignee)?.name ||
+  "-Select Representative-"}
     <span>▾</span>
   </button>
 
@@ -360,36 +370,38 @@ const selectedAccount = accounts.find(
       />
 
       <ul className="max-h-60 overflow-y-auto">
-        {filteredReps.length > 0 ? (
-          filteredReps.map((rep: string) => (
-            <li key={rep}>
-              <button
-                type="button"
-                className="w-full text-left rounded-lg px-3 py-2 hover:bg-base-200"
-                onClick={() => {
-                  setValue("assignedRep", rep, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                  setAssigneeOpen(false);
-                  setAssigneeSearch("");
-                }}
-              >
-                {rep}
-              </button>
-            </li>
-          ))
-        ) : (
-          <li className="px-3 py-2 text-sm opacity-60">
-            No representatives found
-          </li>
-        )}
+      {filteredReps.length > 0 ? (
+  filteredReps.map((rep: any) => (
+    <li key={rep.id}>
+      <button
+        type="button"
+        className="w-full text-left rounded-lg px-3 py-2 hover:bg-base-200"
+        onClick={() => {
+          setValue("assignedRep", rep.id, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+
+          setAssigneeOpen(false);
+          setAssigneeSearch("");
+        }}
+      >
+        {rep.name}
+      </button>
+    </li>
+  ))
+) : (
+  <li className="px-3 py-2 text-sm opacity-60">
+    No representatives found
+  </li>
+)}
       </ul>
     </div>
   )}
 </div>
 
                 </div>
+                )}
                 <div><label className="label py-1"><span className="label-text font-medium">Due Date</span></label><input {...register("dueDate")} type="date" className="input input-bordered w-full" /></div>
                 <div className="md:col-span-2"><label className="label py-1"><span className="label-text font-medium">Initial Resolution Notes</span></label><textarea {...register("resolutionNotes")} className="textarea textarea-bordered w-full" rows={3} placeholder="Initial thoughts or proposed resolution..."></textarea></div>
               </div>
@@ -439,7 +451,7 @@ const selectedAccount = accounts.find(
   {selectedAccount?.accountName || "Not specified"}
 </p>
               </div>
-              <div><span className="text-xs text-base-content/60 uppercase font-semibold">Assigned To</span><p className="font-medium text-base-content mt-1">{wAssignee || "Unassigned"}</p></div>
+           {auth.user?.role?.toLowerCase() !== "employee" && (   <div><span className="text-xs text-base-content/60 uppercase font-semibold">Assigned To</span><p className="font-medium text-base-content mt-1">{wAssignee || "Unassigned"}</p></div>)}
             </div>
             <div className="mt-6 pt-4 border-t border-base-200"><button type="submit" disabled={isSubmitting} className="btn btn-primary w-full shadow-md">{isSubmitting ? <span className="loading loading-spinner loading-sm"></span> : <><MdSave size={18} /> Create Case</>}</button></div>
           </div>

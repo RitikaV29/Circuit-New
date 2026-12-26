@@ -5,7 +5,7 @@ const auth = require('../middlewares/auth.middleware');
 const tenant = require('../middlewares/tenant.middleware');
 const requireRole = require('../middlewares/role.middleware');
 const { upload } = require("../middlewares/upload");
-const allowedRoles = ['admin', 'owner', 'manager', 'sales_rep'];
+const allowedRoles = ['admin', 'owner', 'manager', 'sales_rep',"employee"];
 
 router.post('/:slug/cases', auth, tenant, requireRole(allowedRoles),upload.array('attachments', 10), createCase);
 router.get('/:slug/cases', auth, tenant, requireRole(allowedRoles), getCases);

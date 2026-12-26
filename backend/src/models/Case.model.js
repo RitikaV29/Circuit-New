@@ -36,7 +36,10 @@ const caseSchema = new mongoose.Schema({
     enum: ["Open", "Assigned", "In Progress", "Waiting For Customer", "Resolved", "Closed", "Escalated"], 
     default: "Open" 
   },
-  assignedRep: { type: String },
+assignedRep: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+},
   dueDate: { type: Date },
   slaStatus: { type: String, enum: ["On Track", "Near Breach", "Breached"], default: "On Track" },
   resolutionNotes: { type: String },

@@ -78,6 +78,8 @@ const caseColumns: ColumnConfig[] = [
 export default function AllCase() {
   const navigate = useNavigate();
   const { auth } = useAuth();
+    const role = auth?.user?.role?.toLowerCase();
+const isEmployee = role === "employee";
   const queryClient = useQueryClient();
 
   // State
@@ -142,13 +144,17 @@ const { data: productsData } = useQuery({
 const products = productsData?.data ?? [];
 
 
+
   const salesReps = useMemo(
-    () =>
-      repsData?.data
-        ?.map((r: any) => r.memberId?.name || r.name || r.fullName)
-        .filter(Boolean) || [],
-    [repsData],
-  );
+  () =>
+    repsData?.data
+      ?.map((rep: any) => ({
+        id: rep.memberId?._id || rep._id,
+        name: rep.memberId?.name || rep.name || rep.fullName,
+      }))
+      .filter((rep: any) => rep.id && rep.name) || [],
+  [repsData]
+);
   const cases: Case[] = useMemo(() => {
     return (data?.data || []).map((c: any) => ({
       ...c,
@@ -175,13 +181,7 @@ const getProductName = (product: any) => {
 
   return product;
 };
-
-  // Mutations
-  // const updateMutation = useMutation({
-  //   mutationFn: (vars: { id: string; payload: Partial<Case> }) =>
-  //     updateCase(vars.id, vars.payload, auth.slug || "default-tenant"),
-  //   onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cases"] }),
-  // });
+ 
 const updateMutation = useMutation({
   mutationFn: (vars: { id: string; payload: FormData | Partial<Case> }) =>
     updateCase(
@@ -354,40 +354,6 @@ getProductName(c.product)
     setDeleteModalOpen(true);
   };
 
-//   const handleEditSubmit = async (e: React.FormEvent) => {
-//     e.preventDefault();
-//     if (!caseToEdit) return;
-//     const payload = {
-//   ...caseToEdit,
-//   customer:
-//     typeof caseToEdit.customer === "object"
-//       ? caseToEdit.customer?._id
-//       : caseToEdit.customer,
-//   product:
-//     typeof caseToEdit.product === "object"
-//       ? caseToEdit.product?._id
-//       : caseToEdit.product,
-// };
-
-// await updateMutation.mutateAsync({
-//   id: caseToEdit.id,
-//   payload,
-// });
-//     try {
-//       await updateMutation.mutateAsync({
-//         id: caseToEdit.id,
-//         payload: caseToEdit,
-//       });
-//       setEditModalOpen(false);
-//       setSuccessMessage("Case updated successfully!");
-//       setSuccessModalOpen(true);
-//       if (selectedCase?.id === caseToEdit.id) {
-//         setSelectedCase(caseToEdit);
-//       }
-//     } catch (error) {
-//       toast.error("Failed to update case.");
-//     }
-//   };
 
 
 const handleEditSubmit = async (e: React.FormEvent) => {
@@ -415,64 +381,50 @@ const handleEditSubmit = async (e: React.FormEvent) => {
       type: caseToEdit.type,
       priority: caseToEdit.priority,
       status: caseToEdit.status,
-      assignedRep: caseToEdit.assignedRep || "",
+      assignedRep:
+        typeof caseToEdit.assignedRep === "object"
+          ? (caseToEdit.assignedRep as any)?._id || ""
+          : caseToEdit.assignedRep || "",
       dueDate: caseToEdit.dueDate || "",
       resolutionNotes: caseToEdit.resolutionNotes || "",
     };
 
-    // await updateMutation.mutateAsync({
-    //   id: caseToEdit.id,
-    //   payload,
-    // });
-
     const formData = new FormData();
 
-Object.entries(payload).forEach(([key, value]) => {
-  formData.append(key, String(value ?? ""));
-});
+    Object.entries(payload).forEach(([key, value]) => {
+      formData.append(key, String(value ?? ""));
+    });
 
-// Existing attachments that user wants to keep
-formData.append(
-  "attachments",
-  JSON.stringify(caseToEdit.attachments || [])
-);
+    formData.append(
+      "attachments",
+      JSON.stringify(caseToEdit.attachments || [])
+    );
 
-// Newly selected files
-newAttachments.forEach((file) => {
-  formData.append("attachments", file);
-});
+    newAttachments.forEach((file) => {
+      formData.append("attachments", file);
+    });
 
-await updateMutation.mutateAsync({
-  id: caseToEdit.id,
-  payload: formData,
-});
-    
-    
-    
+    const response = await updateMutation.mutateAsync({
+      id: caseToEdit.id,
+      payload: formData,
+    });
+
+    const updatedCase = response?.data?.data;
+
+    if (selectedCase?.id === caseToEdit.id && updatedCase) {
+      setSelectedCase(updatedCase);
+    }
+
+    setNewAttachments([]);
     setEditModalOpen(false);
     setSuccessMessage("Case updated successfully!");
     setSuccessModalOpen(true);
 
-    if (selectedCase?.id === caseToEdit.id) {
-      setSelectedCase({ ...caseToEdit });
-    }
   } catch (error) {
     toast.error("Failed to update case.");
     console.error(error);
   }
 };
-  // const handleStatusChange = async (id: string, status: Case["status"]) => {
-  //   try {
-  //     await updateMutation.mutateAsync({ id, payload: { status } });
-  //     setSuccessMessage(`Case status updated to ${status}!`);
-  //     setSuccessModalOpen(true);
-  //     if (selectedCase?.id === id) setSelectedCase({ ...selectedCase, status });
-  //   } catch (error) {
-  //     toast.error("Failed to update status.");
-  //   }
-  // };
-
-
 
   const handleStatusChange = async (
   id: string,
@@ -607,6 +559,30 @@ await updateMutation.mutateAsync({
     { name: "Escalated", value: stats.escalated, color: "#ef4444" },
   ];
 
+  
+
+// Representative Performance (Resolved Cases)
+const representativeData = Object.values(
+  filteredCases.reduce((acc: Record<string, { name: string; cases: number }>, c) => {
+    if (c.status !== "Resolved") return acc;
+
+    const repName =
+      typeof c.assignedRep === "object"
+        ? c.assignedRep?.name
+        : "Unassigned";
+
+    const name = repName || "Unassigned";
+
+    if (!acc[name]) {
+      acc[name] = { name, cases: 0 };
+    }
+
+    acc[name].cases += 1;
+
+    return acc;
+  }, {})
+);
+
   // TanStack Table
   const columnHelper = createColumnHelper<Case>();
   const columns = useMemo(
@@ -724,21 +700,34 @@ await updateMutation.mutateAsync({
       //     );
       //   },
       // }),
-      columnHelper.accessor("assignedRep", { header: "Assigned To" }),
-      columnHelper.accessor("dueDate", {
-        header: "Due Date",
-        cell: (info) => (
-          <span className="text-xs">
-            {info.getValue()
-              ? new Date(info.getValue() as string).toLocaleDateString("en-GB", {
-                  day: "2-digit",
-                  month: "numeric",
-                  year: "numeric",
-                })
-              : "—"}
-          </span>
-        ),
-      }),
+      // columnHelper.accessor("assignedRep", { header: "Assigned To" }),
+      // columnHelper.accessor("dueDate", {
+      //   header: "Due Date",
+      //   cell: (info) => (
+      //     <span className="text-xs">
+      //       {info.getValue()
+      //         ? new Date(info.getValue() as string).toLocaleDateString("en-GB", {
+      //             day: "2-digit",
+      //             month: "numeric",
+      //             year: "numeric",
+      //           })
+      //         : "—"}
+      //     </span>
+      //   ),
+      // }),
+
+      columnHelper.accessor("assignedRep", {
+  header: "Assigned To",
+  cell: (info) => {
+    const rep = info.getValue() as any;
+
+    return (
+      <span className="text-sm">
+        {rep?.name || rep?.fullName || "Unassigned"}
+      </span>
+    );
+  },
+}),
       columnHelper.display({
         id: "actions",
         header: "Actions",
@@ -812,7 +801,7 @@ await updateMutation.mutateAsync({
     <div className="min-h-screen bg-base-200 p-4 md:p-6 font-sans flex flex-col h-full overflow-hidden relative">
       {/* ── Header ── */}
       <PageHeader
-        title="Cases Management"
+        title={isEmployee ? "My Cases" : "All Cases"}
         breadcrumbs={[
           { label: "Dashboard" },
           { label: "Sales" },
@@ -970,24 +959,26 @@ await updateMutation.mutateAsync({
               <option value="Product Issue">Product Issue</option>
             </select>
           </div>
-          <div>
-            <label className="text-xs font-bold text-base-content/70 mb-1 block uppercase">
-              Assigned Rep
-            </label>
-            <select
-              className="select select-sm select-bordered w-full"
-              value={repFilter}
-              onChange={(e) => setRepFilter(e.target.value)}
-            >
-              <option value="All">All</option>
+          {!isEmployee && (
+        <div>
+  <label className="text-xs font-bold text-base-content/70 mb-1 block uppercase">
+    Assigned Rep
+  </label>
 
-              {salesReps.map((rep) => (
-                <option key={rep} value={rep}>
-                  {rep}
-                </option>
-              ))}
-            </select>
-          </div>
+  <select
+    className="select select-sm select-bordered w-full"
+    value={repFilter}
+    onChange={(e) => setRepFilter(e.target.value)}
+  >
+    <option value="All">All</option>
+
+    {salesReps.map((rep: any) => (
+      <option key={rep.id} value={rep.id}>
+        {rep.name}
+      </option>
+    ))}
+  </select>
+</div>)}
           <div className="col-span-full flex justify-end gap-2 mt-2 pt-4 border-t border-base-200">
             <button
               className="btn btn-sm btn-ghost"
@@ -1018,12 +1009,14 @@ await updateMutation.mutateAsync({
             >
               Change Status
             </button>
+            {!isEmployee && (
             <button
               className="btn btn-xs btn-outline bg-base-100"
               onClick={() => setBulkAssignModalOpen(true)}
             >
               Assign Cases
             </button>
+            )}
             <button
               className="btn btn-xs btn-warning text-white"
               onClick={handleBulkEscalate}
@@ -1207,7 +1200,11 @@ await updateMutation.mutateAsync({
                              {getCustomerName(c.customer)}
                           </p>
                           <div className="mt-3 flex justify-between items-center text-xs text-base-content/50 border-t border-base-200 pt-2">
-                          <span>{c.assignedRep?.split(" ")[0] || "Unassigned"}</span>
+                         <span>
+  {typeof c.assignedRep === "object"
+    ? c.assignedRep?.name?.split(" ")[0] || "Unassigned"
+    : "Unassigned"}
+</span>
                             <span
                               className={
                                 c.slaStatus === "Breached"
@@ -1233,7 +1230,7 @@ await updateMutation.mutateAsync({
           )}
 
           {/* VIEW: ANALYTICS */}
-          {view === "analytics" && (
+          {/* {view === "analytics" && (
             <div className="flex-1 overflow-y-auto p-6 bg-base-200/30 space-y-6">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="bg-base-100 border border-base-300 rounded-xl p-5 shadow-sm">
@@ -1300,7 +1297,133 @@ await updateMutation.mutateAsync({
                 </div>
               </div>
             </div>
+          )} */}
+
+{/* VIEW: ANALYTICS */}
+{view === "analytics" && (
+  <div className="flex-1 overflow-y-auto p-6 bg-base-200/30 space-y-6">
+    {/* Summary Cards */}
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="bg-base-100 border border-base-300 rounded-xl p-4">
+        <p className="text-sm text-base-content/60">Total Cases</p>
+        <h3 className="text-2xl font-bold mt-1">
+          {filteredCases.length}
+        </h3>
+      </div>
+
+      <div className="bg-base-100 border border-base-300 rounded-xl p-4">
+        <p className="text-sm text-base-content/60">Open Cases</p>
+        <h3 className="text-2xl font-bold text-info mt-1">
+          {filteredCases.filter(c => c.status === "Open").length}
+        </h3>
+      </div>
+
+      <div className="bg-base-100 border border-base-300 rounded-xl p-4">
+        <p className="text-sm text-base-content/60">In Progress</p>
+        <h3 className="text-2xl font-bold text-warning mt-1">
+          {filteredCases.filter(c => c.status === "In Progress").length}
+        </h3>
+      </div>
+
+      <div className="bg-base-100 border border-base-300 rounded-xl p-4">
+        <p className="text-sm text-base-content/60">Resolved Cases</p>
+        <h3 className="text-2xl font-bold text-success mt-1">
+          {filteredCases.filter(c => c.status === "Resolved").length}
+        </h3>
+      </div>
+    </div>
+
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Cases by Status */}
+      <div className="bg-base-100 border border-base-300 rounded-xl p-5 shadow-sm">
+        <h3 className="font-bold text-base-content mb-4 text-sm uppercase tracking-wider">
+          Cases by Status
+        </h3>
+
+        <div className="h-64">
+          {filteredCases.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={statusData.filter(item => item.value > 0)}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={85}
+                  paddingAngle={5}
+                  dataKey="value"
+                  nameKey="name"
+                  label
+                >
+                  {statusData
+                    .filter(item => item.value > 0)
+                    .map(item => (
+                      <Cell key={item.name} fill={item.color} />
+                    ))}
+                </Pie>
+
+                <RechartsTooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex items-center justify-center text-sm text-base-content/50">
+              No cases available
+            </div>
           )}
+        </div>
+      </div>
+
+      {/* Representative Performance */}
+      <div className="bg-base-100 border border-base-300 rounded-xl p-5 shadow-sm">
+        <h3 className="font-bold text-base-content mb-4 text-sm uppercase tracking-wider">
+          Representative Performance (Resolved Cases)
+        </h3>
+
+        <div className="h-64">
+          {representativeData.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={representativeData}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="oklch(var(--b3))"
+                />
+
+                <XAxis
+                  dataKey="name"
+                  axisLine={false}
+                  tickLine={false}
+                />
+
+                <YAxis
+                  allowDecimals={false}
+                  axisLine={false}
+                  tickLine={false}
+                />
+
+                <RechartsTooltip cursor={{ fill: "transparent" }} />
+
+                <Bar
+                  dataKey="cases"
+                  name="Resolved Cases"
+                  fill="#8b5cf6"
+                  radius={[4, 4, 0, 0]}
+                  barSize={40}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex items-center justify-center text-sm text-base-content/50">
+              No resolved cases available
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
         </div>
       )}
 
@@ -1365,6 +1488,7 @@ await updateMutation.mutateAsync({
               >
                 <MdEdit /> Edit Case
               </button>
+              {!isEmployee &&(
               <button
                 className="btn btn-outline btn-sm bg-base-100"
                 onClick={() => {
@@ -1374,6 +1498,7 @@ await updateMutation.mutateAsync({
               >
                 <MdAssignmentInd /> Reassign
               </button>
+              )}
               <button
                 className="btn btn-outline btn-sm btn-error bg-base-100"
                 onClick={() =>
@@ -1505,7 +1630,11 @@ await updateMutation.mutateAsync({
                       <p className="text-base-content/50 mb-1 text-xs uppercase font-semibold">
                         Assigned Rep
                       </p>
-                      <p className="font-medium">{selectedCase?.assignedRep}</p>
+                     <p className="font-medium">
+  {typeof selectedCase?.assignedRep === "object"
+    ? selectedCase.assignedRep?.name || "—"
+    : selectedCase?.assignedRep || "—"}
+</p>
                     </div>
                     <div>
                       <p className="text-base-content/50 mb-1 text-xs uppercase font-semibold">
@@ -1848,9 +1977,11 @@ await updateMutation.mutateAsync({
                           <span className="font-semibold block text-xs uppercase text-success/70 mb-1">
                             Resolved By
                           </span>
-                          {selectedCase.assignedRep}
+                         {typeof selectedCase?.assignedRep === "object"
+    ? selectedCase.assignedRep?.name || "—"
+    : "—"};
                         </p>
-                        <p>
+                        {/* <p>
                           <span className="font-semibold block text-xs uppercase text-success/70 mb-1">
                             Date 
                           </span>
@@ -1863,7 +1994,7 @@ await updateMutation.mutateAsync({
                                 year: "numeric",
                               })
                             : "N/A"}
-                        </p>
+                        </p> */}
                       </div>
                     </div>
                   </div>
@@ -1955,7 +2086,7 @@ await updateMutation.mutateAsync({
                 value={assigneeSearch}
                 onChange={(e) => setAssigneeSearch(e.target.value)}
               />
-              <ul className="max-h-60 overflow-y-auto">
+              {/* <ul className="max-h-60 overflow-y-auto">
                 {salesReps
                   .filter((r: string) =>
                     r.toLowerCase().includes(assigneeSearch.toLowerCase()),
@@ -1972,7 +2103,25 @@ await updateMutation.mutateAsync({
                       </a>
                     </li>
                   ))}
-              </ul>
+              </ul> */}
+              <ul className="max-h-60 overflow-y-auto">
+  {salesReps
+    .filter((r: any) =>
+      r.name.toLowerCase().includes(assigneeSearch.toLowerCase())
+    )
+    .map((rep: any) => (
+      <li key={rep.id}>
+        <a
+          onClick={() => {
+            setNewAssignee(rep.id);
+            (document.activeElement as HTMLElement)?.blur();
+          }}
+        >
+          {rep.name}
+        </a>
+      </li>
+    ))}
+</ul>
             </div>
           </div>
           <div className="modal-action mt-6">
@@ -2045,24 +2194,24 @@ await updateMutation.mutateAsync({
                 value={assigneeSearch}
                 onChange={(e) => setAssigneeSearch(e.target.value)}
               />
-              <ul className="max-h-60 overflow-y-auto">
-                {salesReps
-                  .filter((r: string) =>
-                    r.toLowerCase().includes(assigneeSearch.toLowerCase()),
-                  )
-                  .map((rep: string) => (
-                    <li key={rep}>
-                      <a
-                        onClick={() => {
-                          setNewAssignee(rep);
-                          (document.activeElement as HTMLElement)?.blur();
-                        }}
-                      >
-                        {rep}
-                      </a>
-                    </li>
-                  ))}
-              </ul>
+             <ul className="max-h-60 overflow-y-auto">
+  {salesReps
+    .filter((r: any) =>
+      r.name.toLowerCase().includes(assigneeSearch.toLowerCase())
+    )
+    .map((rep: any) => (
+      <li key={rep.id}>
+        <a
+          onClick={() => {
+            setNewAssignee(rep.id);
+            (document.activeElement as HTMLElement)?.blur();
+          }}
+        >
+          {rep.name}
+        </a>
+      </li>
+    ))}
+</ul>
             </div>
           </div>
           <div className="modal-action mt-6">
@@ -2130,180 +2279,7 @@ await updateMutation.mutateAsync({
         </div>
       </dialog>
 
-      {/* ── Edit Case Modal ── */}
-      {/* <dialog className={`modal ${editModalOpen ? "modal-open" : ""}`}>
-        <div className="modal-box max-w-3xl">
-          <h3 className="font-bold text-lg mb-4">Edit Case</h3>
-          {caseToEdit && (
-            <form onSubmit={handleEditSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Subject</span>
-                  </label>
-                  <input
-                    type="text"
-                    className="input input-bordered w-full"
-                    value={caseToEdit.subject}
-                    onChange={(e) =>
-                      setCaseToEdit({ ...caseToEdit, subject: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-  <div className="form-control">
-  <label className="label">
-    <span className="label-text">Customer</span>
-  </label>
-
- <select
-    className="select select-bordered w-full"
-    value={
-      typeof caseToEdit?.customer === "object"
-        ? caseToEdit.customer?._id || ""
-        : caseToEdit?.customer || ""
-    }
-    onChange={(e) => {
-      setCaseToEdit((prev) =>
-        prev ? { ...prev, customer: e.target.value } : prev
-      );
-    }}
-  >
-    <option value="">Select Customer</option>
-
-    {accounts.map((account: any) => (
-      <option key={account._id} value={account._id}>
-        {account.accountName}
-      </option>
-    ))}
-  </select>
-</div>
-
-<div className="form-control">
-  <label className="label">
-    <span className="label-text">Product</span>
-  </label>
-
-   <select
-    className="select select-bordered w-full"
-    value={
-      typeof caseToEdit?.product === "object"
-        ? caseToEdit.product?._id || ""
-        : caseToEdit?.product || ""
-    }
-    onChange={(e) => {
-      setCaseToEdit((prev) =>
-        prev ? { ...prev, product: e.target.value } : prev
-      );
-    }}
-  >
-    <option value="">Select Product (Optional)</option>
-
-    {products.map((product: any) => (
-      <option key={product._id} value={product._id}>
-        {product.productName}
-      </option>
-    ))}
-  </select>
-</div>
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Status</span>
-                  </label>
-                  <select
-                    className="select select-bordered w-full"
-                    value={caseToEdit.status}
-                    onChange={(e) =>
-                      setCaseToEdit({
-                        ...caseToEdit,
-                        status: e.target.value as Case["status"],
-                      })
-                    }
-                  >
-                    <option value="Open">Open</option>
-                    <option value="Assigned">Assigned</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Waiting For Customer">
-                      Waiting For Customer
-                    </option>
-                    <option value="Resolved">Resolved</option>
-                    <option value="Closed">Closed</option>
-                    <option value="Escalated">Escalated</option>
-                  </select>
-                </div>
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Priority</span>
-                  </label>
-                  <select
-                    className="select select-bordered w-full"
-                    value={caseToEdit.priority}
-                    onChange={(e) =>
-                      setCaseToEdit({
-                        ...caseToEdit,
-                        priority: e.target.value as Case["priority"],
-                      })
-                    }
-                  >
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
-                    <option value="Critical">Critical</option>
-                  </select>
-                </div>
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text">Type</span>
-                  </label>
-                  <select
-                    className="select select-bordered w-full"
-                    value={caseToEdit.type}
-                    onChange={(e) =>
-                      setCaseToEdit({ ...caseToEdit, type: e.target.value })
-                    }
-                  >
-                    <option value="Complaint">Complaint</option>
-                    <option value="Support Request">Support Request</option>
-                    <option value="Product Issue">Product Issue</option>
-                    <option value="Refund Request">Refund Request</option>
-                    <option value="Warranty Claim">Warranty Claim</option>
-                    <option value="Escalation">Escalation</option>
-                    <option value="Service Request">Service Request</option>
-                  </select>
-                </div>
-                <div className="form-control md:col-span-2">
-                  <label className="label">
-                    <span className="label-text">Description</span>
-                  </label>
-                  <textarea
-                    className="textarea textarea-bordered w-full"
-                    rows={3}
-                    value={caseToEdit.description}
-                    onChange={(e) =>
-                      setCaseToEdit({
-                        ...caseToEdit,
-                        description: e.target.value,
-                      })
-                    }
-                  ></textarea>
-                </div>
-              </div>
-              <div className="modal-action mt-6">
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setEditModalOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  Save Changes
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </dialog> */}
+     
       {/* ── Edit Case Modal ── */}
 <dialog className={`modal ${editModalOpen ? "modal-open" : ""}`}>
   <div className="modal-box max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -2526,7 +2502,7 @@ await updateMutation.mutateAsync({
           </div>
 
           {/* Assigned Representative */}
-          <div className="form-control">
+          {/* <div className="form-control">
             <label className="label">
               <span className="label-text">Assigned Representative</span>
             </label>
@@ -2547,8 +2523,40 @@ await updateMutation.mutateAsync({
                 </option>
               ))}
             </select>
-          </div>
+          </div> */}
+{/* Assigned Representative */}
+<div className="form-control">
+  <label className="label">
+    <span className="label-text">Assigned Representative</span>
+  </label>
 
+  <select
+    className="select select-bordered w-full"
+    value={
+      typeof caseToEdit.assignedRep === "object"
+        ? (caseToEdit.assignedRep as any)?._id || ""
+        : caseToEdit.assignedRep || ""
+    }
+    onChange={(e) =>
+      setCaseToEdit((prev) =>
+        prev
+          ? {
+              ...prev,
+              assignedRep: e.target.value,
+            }
+          : prev
+      )
+    }
+  >
+    <option value="">Select Representative</option>
+
+    {salesReps.map((rep: any) => (
+      <option key={rep.id} value={rep.id}>
+        {rep.name}
+      </option>
+    ))}
+  </select>
+</div>
           {/* Status */}
           <div className="form-control">
             <label className="label">

@@ -385,20 +385,22 @@ export const DEPARTMENT_NAVIGATION: Record<string, NavSection[]> = {
               label: "All Cases",
               path: "/sales/cases",
               icon: "MdSupportAgent",
+              roles:["admin","manager","owner"]
+            },
+            {
+             id: "my-cases",
+  label: "My Cases",
+  path: "/sales/cases",
+  icon: "MdSupportAgent",
+  roles: ["employee"],
             },
             {
               id: "new-case",
               label: "New Case",
               path: "/sales/cases/new",
               icon: "MdAdd",
-            },
-            {
-             id: "my-cases",
-  label: "My Cases",
-  path: "/sales/employee/cases",
-  icon: "MdSupportAgent",
-  roles: ["employee"],
             }
+            
           ],
         
         },

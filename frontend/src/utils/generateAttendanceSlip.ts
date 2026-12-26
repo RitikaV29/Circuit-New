@@ -75,8 +75,8 @@ export const generateAttendanceSlip = (record: Attendance) => {
      ["Check In", formatTime(record.checkIn)],
 ["Check Out", formatTime(record.checkOut)],
       ["Working Hours", `${record.workingHours ?? 0} hrs`],
-      ["Break Hours", `${record.totalBreak ?? 0} hrs`],
-      ["Overtime", `${record.overtime ?? 0} hrs`],
+      // ["Break Hours", `${record.totalBreak ?? 0} hrs`],
+      // ["Overtime", `${record.overtime ?? 0} hrs`],
       ["Late Minutes", `${record.lateBy ?? 0} min`],
       ["Early Leave", `${record.earlyLeaveMinutes ?? 0} min`],
      

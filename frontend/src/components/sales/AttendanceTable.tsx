@@ -136,9 +136,9 @@ export default function AttendanceTable({
               <th>Check In</th>
               <th>Check Out</th>
               <SortableHeader label="Hours" sortKey="totalHours" currentSort={sort} onSort={handleSort} />
-              <th>Break</th>
+              {/* <th>Break</th> */}
               <SortableHeader label="Late" sortKey="lateMinutes" currentSort={sort} onSort={handleSort} />
-              <SortableHeader label="OT" sortKey="overtimeHours" currentSort={sort} onSort={handleSort} />
+              {/* <SortableHeader label="OT" sortKey="overtimeHours" currentSort={sort} onSort={handleSort} /> */}
               <th>Shift</th>
               <th>Status</th>
               {showAdminColumns && <th>Location</th>}
@@ -209,13 +209,13 @@ export default function AttendanceTable({
                     : '--:--'}
                 </td>
                 <td>{r.totalHours || '00:00' }h</td>
-                <td className="text-base-content/60">{r.breakHours || '00:00' }h</td>
+                {/* <td className="text-base-content/60">{r.breakHours || '00:00' }h</td> */}
                 <td className={r.lateMinutes > 0 ? "text-warning font-medium" : "text-base-content/40"}>
                   {r.lateMinutes > 0 ? `${r.lateMinutes}m` : "--"}
                 </td>
-                <td className={r.overtimeHours > 0 ? "text-success font-medium" : "text-base-content/40"}>
+                {/* <td className={r.overtimeHours > 0 ? "text-success font-medium" : "text-base-content/40"}>
                   {r.overtimeHours > 0 ? `${r.overtimeHours}h` : "--"}
-                </td>
+                </td> */}
                 <td className="text-base-content/60 whitespace-nowrap">{r.shift}</td>
                 <td>
                   <AttendanceStatusBadge status={r.status?.toUpperCase()} />

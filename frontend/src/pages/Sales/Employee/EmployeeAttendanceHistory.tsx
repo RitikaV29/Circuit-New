@@ -41,22 +41,30 @@ export default function EmployeeAttendanceHistory() {
   //     id: item.record._id, // Ensure a unique ID for React keys
   //     date: item.date, // Use the parent date
   //   })) ?? [];
-const records: Attendance[] =
-  data?.data?.data?.map((item: any) => ({
-    ...item.record,
+const rawData = data?.data?.data;
+const rawList: any[] = Array.isArray(rawData) ? rawData : [];
 
-    id: item.record._id,
-    date: item.date,
+const records: Attendance[] = rawList
+  .filter((item: any) => Boolean(item && (item.record || item._id || item.attendanceId)))
+  .map((item: any) => {
+    const rec = item.record ?? item;
+    return {
+      ...rec,
+      _id: rec._id ?? item._id ?? item.attendanceId,
+      id: rec._id ?? item._id ?? item.attendanceId,
+      date: item.date ?? rec.date,
+      department: item.department ?? rec.department,
+      employee: rec.employee ?? item.employee,
+      totalHours: rec.workingHours ?? rec.totalHours ?? 0,
+      breakHours: rec.totalBreak ?? rec.breakHours ?? 0,
+      lateMinutes: rec.lateBy ?? rec.lateMinutes ?? 0,
+      overtimeHours: rec.overtime ?? rec.overtimeHours ?? 0,
+    };
+  });
 
-    totalHours: item.record.workingHours ?? 0,
-    breakHours: item.record.totalBreak ?? 0,
-    lateMinutes: item.record.lateBy ?? 0,
-    overtimeHours: item.record.overtime ?? 0,
-  })) ?? [];
-    console.log("EmployeeAttendanceHistory records:", data?.data);
-
-
-  const totalPages = data ? Math.max(1, Math.ceil(data?.data?.total / pageSize)) : 1;
+  const totalRecords =
+    typeof data?.data?.total === "number" ? data.data.total : records.length;
+  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
 
 
   function handleFiltersChange(next: Filters) {
@@ -120,7 +128,7 @@ const records: Attendance[] =
               <GitBranch className="w-3.5 h-3.5" /> Timeline
             </button>
           </div>
-          {data && <p className="text-xs text-base-content/50">{data?.data?.total} records</p>}
+          {data && <p className="text-xs text-base-content/50">{totalRecords} records</p>}
         </div>
 
         {/* Content */}
@@ -140,7 +148,7 @@ const records: Attendance[] =
         )}
 
         {/* Pagination */}
-        {data && data?.data?.total > 0 && (
+        {data && totalRecords > 0 && (
           <div className="flex items-center justify-between">
             <p className="text-xs text-base-content/50">
               Page {page} of {totalPages}
